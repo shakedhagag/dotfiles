@@ -7,7 +7,7 @@ on One Dark. Changing a theme = walking this checklist, not archaeology:
 
 | Tool | Value | Source |
 | ---- | ----- | ------ |
-| nvim | `solarized-osaka.nvim`, style `vivid`, transparent background (`<Leader>ob` toggles it); diff, CodeDiff and Octo review colours overridden in `on_highlights` | `home/dot_config/nvim/plugin/40_plugins.lua` |
+| nvim | `solarized-osaka.nvim`, default style with the token colours of VS Code's Solarized Osaka extension, transparent background (`<Leader>ob` toggles it); diff, CodeDiff and Octo review colours overridden in `on_highlights` | `home/dot_config/nvim/plugin/40_plugins.lua` |
 | Ghostty | `Atom One Dark`, italics in Medium Italic | `home/dot_config/ghostty/config` |
 | Herdr | `one-dark` | `home/dot_config/herdr/config.toml` |
 | Zed | `One Dark` + Ioskeley Mono | `home/dot_config/zed/settings.json` |

@@ -94,7 +94,9 @@ vim.o.foldtext       = ''    -- Show text under fold with its highlighting
 -- inside a fold (a wall of chevrons); this custom 'statuscolumn' keeps one
 -- subtle column instead: a chevron appears only on the line that *opens* a
 -- fold (`foldlevel` rises there), everything else stays blank. `%s` and `%l`
--- preserve the sign gutter and the (relative) line numbers as before.
+-- preserve the sign gutter and the (relative) line numbers as before. The
+-- chevron sits between the number and the text, as in VS Code; the number
+-- comes before `%#LineNr#` so the cursor line keeps `CursorLineNr`.
 Config.fold_chevron_for = function(lnum)
   local level = vim.fn.foldlevel(lnum)
   if level == 0 then return ' ' end
@@ -114,7 +116,7 @@ Config.fold_chevron_click = function(_, _, button, _)
   end)
 end
 
-vim.o.statuscolumn = '%s %#LineNr#%@v:lua.Config.fold_chevron_click@%{v:lua.Config.fold_chevron()}%T%=%l '
+vim.o.statuscolumn = '%s%=%l %#LineNr#%@v:lua.Config.fold_chevron_click@%{v:lua.Config.fold_chevron()}%T '
 
 -- Mute closed folds to match the chevron (`LineNr`): the whole closed-fold
 -- line, filler dashes included, uses the `Folded` group, which color schemes

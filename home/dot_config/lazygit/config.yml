@@ -18,41 +18,41 @@ gui:
   timeFormat: "2006-01-02"
   shortTimeFormat: "15:04"
   theme:
-    # Solarized Osaka (vivid), matching Neovim: values from the lazygit extra
+    # Solarized Osaka, matching Neovim: values from the lazygit extra
     # that scripts/gen-themes.lua prints. Exception: the selected line uses
     # base02 (#063540) instead of the extra's blue #1a6397, which washes out
     # branch and file text the same way lazygit's default blue did.
     activeBorderColor:
-      - '#fb724a'
+      - '#c94c16'
       - bold
     inactiveBorderColor:
       - '#664c00'
     searchingActiveBorderColor:
-      - '#fb724a'
+      - '#c94c16'
       - bold
     optionsTextColor:
-      - '#5aaefa'
+      - '#268bd3'
     selectedLineBgColor:
       - '#063540'
     cherryPickedCommitFgColor:
-      - '#5aaefa'
+      - '#268bd3'
     cherryPickedCommitBgColor:
-      - '#fe67a8'
+      - '#d23681'
     markedBaseCommitFgColor:
-      - '#5aaefa'
+      - '#268bd3'
     markedBaseCommitBgColor:
-      - '#dba500'
+      - '#b28500'
     unstagedChangesColor:
-      - '#ff8c8a'
+      - '#f55350'
     defaultFgColor:
-      - '#b6c5c6'
+      - '#9eabac'
     authorColors:
       'Shaked Hagag': cyan
       '*': magenta
     branchColorPatterns:
-      '^(task)/': '#5aaefa' # Jira work branches
-      '^(bugfix)/': '#ff6c6a' # conventional, changes behaviour
-      '^(feature)/': '#a2bb00' # conventional, housekeeping
+      '^(task)/': '#268bd3' # Jira work branches
+      '^(bugfix)/': '#db302d' # conventional, changes behaviour
+      '^(feature)/': '#849900' # conventional, housekeeping
 git:
   mainBranches:
     - main

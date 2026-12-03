@@ -602,7 +602,8 @@ end)
 --
 -- See also:
 -- - `:h MiniIndentscope.gen_animation` - available animation rules
-later(function() require('mini.indentscope').setup() end)
+-- A solid line, like the static guides it overlays ('plugin/40_plugins.lua').
+later(function() require('mini.indentscope').setup({ symbol = '│' }) end)
 
 -- Customizable user input. Improves how Neovim and plugins ask for input.
 -- By default shows a floating window with the input prompt as title. Window

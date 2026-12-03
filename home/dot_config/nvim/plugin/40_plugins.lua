@@ -54,9 +54,12 @@ now_if_args(function()
     'https://github.com/HiPhish/rainbow-delimiters.nvim',
   })
 
-  -- VS Code One Dark Pro cycles orange, purple, cyan for nested brackets.
+  -- The colorscheme block below defines these six levels.
   require('rainbow-delimiters.setup').setup({
-    highlight = { 'RainbowDelimiterOrange', 'RainbowDelimiterViolet', 'RainbowDelimiterCyan' },
+    highlight = {
+      'ConfigRainbow1', 'ConfigRainbow2', 'ConfigRainbow3',
+      'ConfigRainbow4', 'ConfigRainbow5', 'ConfigRainbow6',
+    },
     -- queries/tsx/rainbow-delimiters.scm leaves JSX tag names to the theme.
     blacklist = { 'html', 'xml' },
   })
@@ -324,6 +327,14 @@ later(function()
   })
 
   require('snacks').setup({
+    -- A guide on every indent level, as VS Code draws them. The cursor's
+    -- scope stays with 'mini.indentscope' ('plugin/30_mini.lua').
+    indent = {
+      enabled = true,
+      indent = { char = '│' },
+      scope = { enabled = false },
+      animate = { enabled = false },
+    },
     picker = {
       -- Installed explicitly below with the stale LSP-code-action guard.
       ui_select = false,
@@ -414,6 +425,9 @@ later(function()
       },
     },
   })
+  -- Snacks enables guides on `BufReadPost`, which the file named on the
+  -- command line fired before this deferred setup.
+  Snacks.indent.enable()
 
   Config.Pickers.setup_select()
 
@@ -665,8 +679,10 @@ end)
 -- otherwise set (that line is commented out there, so this is the only one that
 -- loads and there is no startup flash of the wrong theme).
 --
--- Solarized Osaka, `vivid` style (brighter text) over a transparent
--- background, so the terminal's own background shows through.
+-- Solarized Osaka over a transparent background, so the terminal's own
+-- background shows through. Colors follow VS Code's Solarized Osaka extension
+-- (sherloach.solarized-osaka): the plugin's default palette is the same, and
+-- `on_highlights` moves the tokens the plugin maps to another color.
 Config.now(function()
   add({ 'https://github.com/craftzdog/solarized-osaka.nvim' })
 
@@ -685,16 +701,15 @@ Config.now(function()
   Config.vscode_diff = vscode
 
   local theme_config = {
-    style = 'vivid',
     transparent = true,
     -- Floats (pickers, LazyGit, hover docs) let Rex's background show through
     -- too. A solid float background drew hard rectangles over Rex's gradient.
     styles = { floats = 'transparent' },
-    -- A slightly lighter background than Osaka's base04 (hsl 192 100% 5%,
-    -- #001419): 7% lightness. Every color derived from base04 follows, and
-    -- scripts/gen-themes.lua carries it to the terminal themes.
+    -- VS Code's `editor.background`, one step off Osaka's base04 (#001419).
+    -- Every color derived from base04 follows, and scripts/gen-themes.lua
+    -- carries it to the terminal themes.
     on_colors = function(c)
-      local old, new = c.base04, '#001d24'
+      local old, new = c.base04, '#00141a'
       for k, v in pairs(c) do
         if v == old then c[k] = new end
       end
@@ -720,15 +735,39 @@ Config.now(function()
       hl.OctoReviewDiffAddText = { fg = 'none', bg = vscode.char_insert }
       hl.OctoReviewDiffDelete = { bg = vscode.line_delete }
       hl.OctoReviewDiffDeleteText = { fg = 'none', bg = vscode.char_delete }
+
+      -- Nested brackets: `editorBracketHighlight.foreground1..6`, on the
+      -- groups rainbow-delimiters cycles (set up above).
+      for i, fg in ipairs({ '#49aef5', c.cyan, c.blue, '#25aac2', c.green, c.yellow }) do
+        hl['ConfigRainbow' .. i] = { fg = fg }
+      end
+      -- Indent guides: every level dim (Snacks), the cursor's scope in the
+      -- first bracket color ('mini.indentscope').
+      hl.SnacksIndent = { fg = c.base02 }
+      hl.MiniIndentscopeSymbol = { fg = c.blue }
+
+      -- Where the plugin maps a token to another color than the extension.
+      hl.Comment = { fg = c.base01, italic = true }
+      hl.LineNr = { fg = c.base01 }
+      hl.CursorLineNr = { fg = c.base0 }
+      -- `editor.lineHighlightBackground` (#002b36cb) blended over the background.
+      hl.CursorLine = { bg = '#002630' }
+      hl.Delimiter = { fg = c.base0 }
+      hl['@variable.member'] = { fg = c.blue }
+      -- The plugin paints every TypeScript and JavaScript variable yellow.
+      hl['@variable.typescript'] = { fg = c.base0 }
+      hl['@variable.javascript'] = { fg = c.base0 }
     end,
   }
-  require('solarized-osaka').setup(theme_config)
-  vim.cmd.colorscheme('solarized-osaka')
+  local load_theme = function()
+    require('solarized-osaka').setup(theme_config)
+    vim.cmd.colorscheme('solarized-osaka')
+  end
+  load_theme()
 
   Config.toggle_transparency = function()
     theme_config.transparent = not theme_config.transparent
-    require('solarized-osaka').setup(theme_config)
-    vim.cmd.colorscheme('solarized-osaka')
+    load_theme()
   end
 end)
 

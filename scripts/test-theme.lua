@@ -3,7 +3,7 @@
 local ok, err = xpcall(function()
   assert(vim.wait(5000, function() return Config.later_pending == 0 end), 'Deferred config did not finish')
   assert(vim.g.colors_name == 'solarized-osaka' and package.loaded['solarized-osaka'], 'Solarized Osaka is not loaded')
-  assert(require('solarized-osaka.config').options.style == 'vivid', 'Use the vivid Solarized Osaka style')
+  assert(require('solarized-osaka.config').options.style == '', 'Use the default Solarized Osaka style, the VS Code palette')
   assert(not package.loaded.onedarkpro, 'One Dark Pro is still loaded')
   assert(vim.o.termguicolors, 'True color is disabled')
   assert(vim.o.laststatus == 3, 'Use a global statusline so horizontal splits have a line separator')
@@ -23,10 +23,21 @@ local ok, err = xpcall(function()
     expect_color('OctoReviewDiffAdd', 'bg', tonumber(Config.vscode_diff.line_insert:sub(2), 16))
     expect_color('CodeDiffFiller', 'fg', tonumber(Config.vscode_diff.fill:sub(2), 16))
     assert(hl('Comment').italic, 'Comments should be italic')
+    -- The plugin's palette is the VS Code extension's, to within HSL rounding.
+    local c = require('solarized-osaka.colors').setup()
+    local color = function(group) return string.format('#%06x', hl(group).fg or 0) end
+    assert(color('Keyword') == c.green and color('Function') == c.blue, 'Palette is not the default style')
+    assert(color('@variable.typescript') == c.base0, 'TypeScript variables should be plain text')
+    assert(color('@variable.member') == color('@property'), 'Members should share the property color')
+    assert(color('Comment') == c.base01 and color('LineNr') == c.base01, 'Comments and line numbers should share the dim grey')
+    assert(color('CursorLineNr') == c.base0, 'The cursor line number should stand out')
+    assert(Snacks.indent.enabled, 'Indent guides are off')
+    assert(color('SnacksIndent') == c.base02 and color('MiniIndentscopeSymbol') == c.blue, 'Indent guides lost their colors')
+    assert(c.base04 == '#00141a', 'Background should be the VS Code editor background')
     assert(vim.api.nvim_get_hl(0, { name = 'Folded', link = true }).link == 'LineNr', 'Fold styling was lost')
   end
   check_overrides()
-  print('Scheme, vivid style, transparency and diff overrides: OK')
+  print('Scheme, VS Code palette, transparency and diff overrides: OK')
 
   assert(package.loaded.bufferline and MiniTabline == nil, 'File tabs should use Bufferline only')
   local check_file_tabs = function()
@@ -116,9 +127,10 @@ local ok, err = xpcall(function()
   assert(captures.className == 'tag.attribute' and captures.string == 'type.builtin', 'Missing TSX captures')
 
   local rainbow = require('rainbow-delimiters')
-  for i = 1, 4 do
+  for i = 1, 6 do
     assert(hl(rainbow.hlgroup_at(i)).fg, 'Rainbow level ' .. i .. ' has no color')
   end
+  assert(hl(rainbow.hlgroup_at(5)).fg == hl('Keyword').fg, 'Fifth bracket level should be green')
   query = assert(vim.treesitter.query.get('tsx', require('rainbow-delimiters.config').query.tsx))
   local delimiters = 0
   for id, node in query:iter_captures(tree:root(), source, 0, -1) do
