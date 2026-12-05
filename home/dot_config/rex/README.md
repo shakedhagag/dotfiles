@@ -5,18 +5,15 @@ Font, theme and Remote Control are app
 settings (`defaults read com.superlogical.rex`) and are set like this:
 
 ```sh
-# Font: Geist Mono for its ligatures (=> !== ->). It has only 5 of the 128
-# box-drawing characters, so the Nerd Font build of Geist (all 128, plus icons,
-# but no ligatures) comes first in the fallbacks: border corners then match
-# Geist's lines instead of Ioskeley's.
-defaults write com.superlogical.rex Workspace.terminalFontName -string "Geist Mono"
-defaults write com.superlogical.rex Workspace.terminalFontPointSize -float 14
-defaults write com.superlogical.rex Workspace.terminalFallbackFontNames -array "GeistMono Nerd Font Mono" "IoskeleyMonoTerm Nerd Font"
+# Font: the same as VS Code's `editor.fontFamily`, so Neovim and VS Code match.
+defaults write com.superlogical.rex Workspace.terminalFontName -string "OpenMono Nerd"
+defaults write com.superlogical.rex Workspace.terminalFontPointSize -float 14.5
+defaults write com.superlogical.rex Workspace.terminalFallbackFontNames -array "IoskeleyMonoTerm Nerd Font" "GeistMono Nerd Font Mono"
 # Line height (Ghostty adjust-cell-height = 17%): set in Settings > Terminal.
 ```
 
 Theme: import `~/.config/ghostty/themes/solarized-osaka-vivid` (a Ghostty theme
-file generated from Neovim's colors by `scripts/gen-terminal-theme.lua`) in
+file generated from Neovim's colors by `scripts/gen-themes.lua`) in
 Settings and pick it as the dark theme. Re-import after regenerating it.
 
 - **Remote Control** (Settings > Rex Server) must be on. `rex do worktree_open`

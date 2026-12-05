@@ -745,6 +745,27 @@ Config.now(function()
       -- first bracket color ('mini.indentscope').
       hl.SnacksIndent = { fg = c.base02 }
       hl.MiniIndentscopeSymbol = { fg = c.blue }
+      -- Breadcrumbs ('dropbar.nvim' below): `breadcrumb.*` for the bar and
+      -- `menu.*` for its dropdowns, which need a solid background to be read
+      -- over code. Symbol icons take VS Code's default `symbolIcon.*` colors,
+      -- which the extension leaves alone.
+      hl.WinBar = { fg = c.base0 }
+      hl.WinBarNC = { fg = c.base01 }
+      hl.DropBarIconUISeparator = { fg = c.base0 }
+      hl.DropBarMenuNormalFloat = { fg = c.base0, bg = c.base03 }
+      hl.DropBarMenuFloatBorder = { fg = c.base03, bg = c.base03 }
+      hl.DropBarMenuCurrentContext = { bg = c.base02 }
+      hl.DropBarMenuHoverEntry = { bg = c.base02 }
+      local symbol_icons = {
+        ['#b180d7'] = { 'Function', 'Method', 'Constructor' },
+        ['#ee9d28'] = { 'Class', 'Enum', 'Event' },
+        ['#75beff'] = { 'Variable', 'Field', 'Interface', 'EnumMember' },
+      }
+      for fg, kinds in pairs(symbol_icons) do
+        for _, kind in ipairs(kinds) do
+          hl['DropBarIconKind' .. kind] = { fg = fg }
+        end
+      end
 
       -- Where the plugin maps a token to another color than the extension.
       hl.Comment = { fg = c.base01, italic = true }
@@ -769,6 +790,23 @@ Config.now(function()
     theme_config.transparent = not theme_config.transparent
     load_theme()
   end
+end)
+
+-- Breadcrumbs ================================================================
+--
+-- VS Code's breadcrumb bar in the 'winbar': the path from the working
+-- directory, then the symbols around the cursor (LSP, else tree-sitter).
+-- Click a part to list its siblings. Colors are set with the colorscheme above.
+now_if_args(function()
+  add({ 'https://github.com/Bekaboo/dropbar.nvim' })
+
+  require('dropbar').setup({
+    icons = {
+      -- VS Code draws an icon for the file and the symbols, not for folders.
+      kinds = { dir_icon = '' },
+      ui = { bar = { separator = '  ' } },
+    },
+  })
 end)
 
 -- File tabs ===================================================================

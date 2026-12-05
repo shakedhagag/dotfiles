@@ -72,8 +72,9 @@ now(function()
       move_with_alt = true,
     },
   })
-  -- Release `gp` owned by 'yanky.nvim' in 'plugin/40_plugins.lua'.
+  -- Release `gp` and `gP` owned by 'yanky.nvim' in 'plugin/40_plugins.lua'.
   pcall(vim.keymap.del, { 'n', 'x' }, 'gp')
+  pcall(vim.keymap.del, { 'n', 'x' }, 'gP')
 end)
 
 -- Icon provider. Usually no need to use manually. It is used by plugins like
@@ -580,11 +581,12 @@ later(function()
   hipatterns.setup({
     highlighters = {
       -- Highlight a fixed set of common words. Will be highlighted in any place,
-      -- not like "only in comments".
-      fixme = hi_words({ 'FIXME', 'Fixme', 'fixme' }, 'MiniHipatternsFixme'),
-      hack = hi_words({ 'HACK', 'Hack', 'hack' }, 'MiniHipatternsHack'),
-      todo = hi_words({ 'TODO', 'Todo', 'todo' }, 'MiniHipatternsTodo'),
-      note = hi_words({ 'NOTE', 'Note', 'note' }, 'MiniHipatternsNote'),
+      -- not like "only in comments". Uppercase only: "Note that" in prose
+      -- is not a tag.
+      fixme = hi_words({ 'FIXME' }, 'MiniHipatternsFixme'),
+      hack = hi_words({ 'HACK' }, 'MiniHipatternsHack'),
+      todo = hi_words({ 'TODO' }, 'MiniHipatternsTodo'),
+      note = hi_words({ 'NOTE' }, 'MiniHipatternsNote'),
 
       -- Highlight hex color string (#aabbcc) with that color as a background
       hex_color = hipatterns.gen_highlighter.hex_color(),

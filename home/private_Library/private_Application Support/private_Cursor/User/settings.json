@@ -185,7 +185,7 @@
     "statusBar.noFolderBackground": "#519aba",
     "statusBar.debuggingBackground": "#519aba",
     "statusBar.foreground": "#ffffff",
-    "statusBar.debuggingForeground": "#ffffff",
+    "statusBar.debuggingForeground": "#ffffff"
   },
   "vim.insertModeKeyBindings": [
     {

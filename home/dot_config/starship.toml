@@ -1,10 +1,58 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# Powerline segments in Solarized Osaka, after starship's catppuccin-powerline
+# preset: OS and shell, directory, git, languages, then the last command's
+# duration and exit code; cloud and clock sit at the right edge, pushed there
+# by `$fill` (zsh draws `right_format` on the input line, not this one).
+# The input line is the second line.
+# Segments alternate two dark background tones (base03, raised) and carry
+# the accent in their text, like Neovim's statusline and tab bar.
+# A segment with nothing to show collapses and leaves its two arrows touching.
+format = """
+[](raised)\
+$os\
+$shell\
+[](bg:base03 fg:raised)\
+$directory\
+[](bg:raised fg:base03)\
+$git_branch\
+$git_status\
+[](bg:base03 fg:raised)\
+$c\
+$rust\
+$golang\
+$nodejs\
+$bun\
+$python\
+[ ](fg:base03)\
+$cmd_duration\
+$status\
+$fill\
+[](fg:raised)\
+$aws\
+$kubernetes\
+[](bg:raised fg:base03)\
+$time\
+[](fg:base03)\
+$line_break\
+$character"""
+palette = "solarized_osaka"
 add_newline = false
-# A minimal left prompt
-format = """$shell$directory$character"""
-palette = "catppuccin_mocha"
-# move the rest of the prompt to the right
-right_format = """$all"""
 command_timeout = 5000
+
+[fill]
+symbol = ' '
+
+[os]
+disabled = false
+style = "bg:raised fg:orange"
+
+[os.symbols]
+Macos = "󰀵 "
+Windows = " "
+Ubuntu = "󰕈 "
+Debian = "󰣚 "
+Linux = "󰌽 "
 
 [shell]
 # Tag PowerShell prompts on Windows ("pwsh"), so they can't be mistaken for zsh
@@ -18,15 +66,19 @@ zsh_indicator = ""
 pwsh_indicator = "pwsh "
 powershell_indicator = "pwsh "
 format = '[$indicator]($style)'
-style = "bold blue"
+style = "bold bg:raised fg:orange"
 
 [directory]
 # Render full ~/ paths (not repo-relative) so substitutions match
 truncate_to_repo = false
 truncation_length = 6
+style = "bold bg:base03 fg:blue"
+format = '[ $path ]($style)[$read_only]($read_only_style)'
+read_only_style = "bg:base03 fg:red"
 
 [character]
 success_symbol = '[➜ ](bold green)'
+error_symbol = '[➜ ](bold red)'
 
 [directory.substitutions]
 # Order matters. Substitutions are literal, no regex, and starship applies them
@@ -44,74 +96,99 @@ success_symbol = '[➜ ](bold green)'
 '~/worktrees' = 'wt'
 
 [git_branch]
-format =  '[$symbol$branch(:$remote_branch)]($style)'
-ignore_branches = ['main', 'master']
-
-[aws]
-format = '[$symbol(profile: "$profile" )(\(region: $region\) )]($style)'
-disabled = false
-style = 'bold blue'
-symbol = " "
-region_aliases = { "us-east-1" = "ue1" }
-
-[golang]
-format = '[ ](bold cyan)'
-
-[docker_context]
-disabled = true
-
-# Show exit code when a command fails
-[status]
-format = '[$symbol$status]($style)'
-symbol = '✗ '
-
-# Long-running command timer
-[cmd_duration]
-min_time = 1000
-format = '[󰔟 $duration]($style)'
-
-# Clock on the right side
-[time]
-disabled = false
-format = '[ $time]($style)'
-time_format = '%H:%M'
-style = 'subtext0'
+symbol = ""
+style = "bg:raised fg:green"
+format = '[ $symbol $branch(:$remote_branch) ]($style)'
 
 # Compact git state: ahead/behind, conflicts, dirty counts
 [git_status]
-format = '([\[$ahead_behind$conflicted$modified$staged\]]($style))'
-style = 'peach'
+style = "bg:raised fg:green"
+format = '([ \[$ahead_behind$conflicted$modified$staged\] ]($style))'
+
+[c]
+symbol = " "
+style = "bg:base03 fg:cyan"
+format = '[ $symbol( $version) ]($style)'
+
+[rust]
+symbol = ""
+style = "bg:base03 fg:cyan"
+format = '[ $symbol( $version) ]($style)'
+
+[golang]
+symbol = ""
+style = "bg:base03 fg:cyan"
+format = '[ $symbol ]($style)'
+
+[nodejs]
+symbol = ""
+style = "bg:base03 fg:cyan"
+format = '[ $symbol( $version) ]($style)'
+
+[bun]
+symbol = ""
+style = "bg:base03 fg:cyan"
+format = '[ $symbol( $version) ]($style)'
+
+[python]
+symbol = ""
+style = "bg:base03 fg:cyan"
+format = '[ $symbol( $version)(\(#$virtualenv\)) ]($style)'
+
+[aws]
+disabled = false
+symbol = " "
+style = "bg:raised fg:yellow"
+format = '[ $symbol($profile)(\($region\)) ]($style)'
+region_aliases = { "us-east-1" = "ue1" }
 
 # Kubernetes context (only renders when a kubeconfig/context exists)
 [kubernetes]
 disabled = false
+style = "bg:raised fg:yellow"
+format = '[ $symbol$context ]($style)'
 # Shorten ugly ARN-style contexts here, e.g.
 # context_aliases = { "arn:aws:eks:us-east-1:123:cluster/prod" = "prod" }
 
-[palettes.catppuccin_mocha]
-rosewater = "#f5e0dc"
-flamingo = "#f2cdcd"
-pink = "#f5c2e7"
-mauve = "#cba6f7"
-red = "#f38ba8"
-maroon = "#eba0ac"
-peach = "#fab387"
-yellow = "#f9e2af"
-green = "#a6e3a1"
-teal = "#94e2d5"
-sky = "#89dceb"
-sapphire = "#74c7ec"
-blue = "#89b4fa"
-lavender = "#b4befe"
-text = "#cdd6f4"
-subtext1 = "#bac2de"
-subtext0 = "#a6adc8"
-overlay2 = "#9399b2"
-overlay1 = "#7f849c"
-overlay0 = "#6c7086"
-surface2 = "#585b70"
-surface1 = "#45475a"
-surface0 = "#313244"
-base = "#1e1e2e"
-mantle = "#181825"
-crust = "#11111b"
+[docker_context]
+disabled = true
+
+[time]
+disabled = false
+time_format = '%H:%M'
+style = "bg:base03 fg:base0"
+format = '[  $time ]($style)'
+
+# Long-running command timer
+[cmd_duration]
+min_time = 1000
+style = "yellow"
+format = '[󰔟 $duration ]($style)'
+
+# Show exit code when a command fails
+[status]
+disabled = false
+style = "bold red"
+symbol = '✗ '
+format = '[$symbol$status]($style)'
+
+# solarized-osaka.nvim's default palette, as Neovim sets it up
+# (home/dot_config/nvim/plugin/40_plugins.lua); base04 is the background.
+[palettes.solarized_osaka]
+base04 = "#00141a"
+base03 = "#002c38"
+base02 = "#063540"
+# Not in the plugin: base02 lightened to 20%, so segments next to base03 read
+# as separate blocks.
+raised = "#0f4857"
+base01 = "#576d74"
+base0 = "#9eabac"
+base2 = "#ede7d3"
+yellow = "#b28500"
+orange = "#c94c16"
+red = "#db302d"
+magenta = "#d23681"
+violet = "#6d71c4"
+blue = "#268bd3"
+cyan = "#29a298"
+green = "#849900"
