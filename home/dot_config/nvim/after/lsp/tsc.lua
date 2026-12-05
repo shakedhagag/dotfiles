@@ -82,9 +82,14 @@ local preferences = {
   includePackageJsonAutoImports = 'on',
   preferTypeOnlyAutoImports = true,
   jsxAttributeCompletionStyle = 'auto',
+  -- Build output of the workspace's own apps and packages. Not a bare
+  -- `**/dist/**`: that also matches 'node_modules/<pkg>/dist', where packages
+  -- such as `effect` keep all their types, so they got no import suggestions.
+  -- Patterns relative to the root (`dist/**`) do not match in this server.
   autoImportFileExcludePatterns = {
     '**/.next/**',
-    '**/dist/**',
+    '**/apps/*/dist/**',
+    '**/packages/*/dist/**',
     '**/.turbo/**',
   },
 }
