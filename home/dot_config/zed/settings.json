@@ -7,9 +7,25 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
-  "use_display_p3": true,
-  "cursor_animation": {
+  "markdown_preview": {
+    "code_font_family": "OpenMono Nerd"
+  },
+  "ui_font_weight": 400.0,
+  "sticky_scroll": {
     "enabled": true
+  },
+  "use_display_p3": true,
+  // VS Code parity
+  "relative_line_numbers": "enabled",
+  "scroll_beyond_last_line": "off",
+  "vertical_scroll_margin": 8,
+  "cursor_blink": false,
+  "format_on_save": "off",
+  "show_whitespaces": "none",
+  "colorize_brackets": true,
+  "excerpt_context_lines": 6,
+  "cursor_animation": {
+    "enabled": false
   },
   "disable_ai": false,
   "reveal_if_open": true,
@@ -109,10 +125,16 @@
   "collaboration_panel": {
     "dock": "right",
   },
-  "diff_view_style": "split",
+  "diff_view_style": "unified",
   "vim": {
     "show_edit_predictions_in_normal_mode": true,
     "toggle_relative_line_numbers": true,
+    "cursor_shape": {
+      "normal": "block",
+      "insert": "bar",
+      "replace": "hollow",
+      "visual": "hollow",
+    },
   },
   "which_key": {
     "enabled": true,
@@ -137,6 +159,10 @@
       "breadcrumbs": false,
     },
     "font_weight": 450.0,
+    "line_height": { "custom": 1.17 },
+    "option_as_meta": true,
+    "cursor_shape": "bar",
+    "minimum_contrast": 0,
   },
   "session": {
     "trust_all_worktrees": true,
@@ -189,12 +215,12 @@
   "agent": {
     "terminal_init_command": "oc",
     "flexible": false,
-    "dock": "left",
+    "dock": "right",
     "favorite_models": [],
     "model_parameters": [],
   },
   "project_panel": {
-    "dock": "right",
+    "dock": "left",
   },
   "git_panel": {
     "group_by": "staging",
@@ -216,6 +242,6 @@
     "light": "One Light",
     "dark": "Solarized Osaka",
   },
-  "buffer_font_family": "Ioskeley Mono",
-  "ui_font_family": "Ioskeley Mono",
+  "buffer_font_family": "OpenMono Nerd",
+  "ui_font_family": "Frame Saans",
 }
