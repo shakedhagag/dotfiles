@@ -38,9 +38,7 @@ nmap('<Leader><Leader>', function() Config.Pickers.buffers() end, 'Buffers')
 
 -- Clear search highlight, LSP reference highlights and multicursors.
 local multicursor_ns = vim.api.nvim_create_namespace('nvim.multicursor')
-local has_multicursors = function()
-  return #vim.api.nvim_buf_get_extmarks(0, multicursor_ns, 0, -1, { limit = 1 }) > 0
-end
+local has_multicursors = function() return #vim.api.nvim_buf_get_extmarks(0, multicursor_ns, 0, -1, { limit = 1 }) > 0 end
 local clear_multicursors = function() vim.api.nvim_buf_clear_namespace(0, multicursor_ns, 0, -1) end
 nmap('<Esc>', function()
   if vim.v.hlsearch == 1 then vim.cmd('nohlsearch') end
@@ -60,7 +58,9 @@ local insert_on_each_line = function(key)
   return function()
     if not vim.fn.mode():match('^[vV]') then return key end
     vim.api.nvim_create_autocmd('InsertLeave', {
-      buf = 0, once = true, desc = 'Clear multicursors',
+      buf = 0,
+      once = true,
+      desc = 'Clear multicursors',
       callback = function() vim.schedule(clear_multicursors) end,
     })
     return 'Q' .. key
@@ -121,7 +121,11 @@ vim.keymap.set({ 'n', 'v' }, '^', '0', { desc = 'Start of line (column 0)' })
 local goto_hunk = function(direction)
   if vim.t.codediff then
     local codediff = require('codediff')
-    if direction == 'next' then codediff.next_hunk() else codediff.prev_hunk() end
+    if direction == 'next' then
+      codediff.next_hunk()
+    else
+      codediff.prev_hunk()
+    end
   elseif MiniDiff.get_buf_data() then
     MiniDiff.goto_hunk(direction)
   else
@@ -161,8 +165,12 @@ end
 -- Open compiler paths from terminal output without replacing the terminal.
 -- Return the original mouse key outside paths so selection still works.
 for _, key in ipairs({ '<2-LeftMouse>', '<C-LeftMouse>' }) do
-  vim.keymap.set({ 'n', 't' }, key, function() return Config.TerminalLinks.mouse(key) end,
-    { expr = true, desc = 'Open terminal file at mouse' })
+  vim.keymap.set(
+    { 'n', 't' },
+    key,
+    function() return Config.TerminalLinks.mouse(key) end,
+    { expr = true, desc = 'Open terminal file at mouse' }
+  )
 end
 
 -- Navigate windows and host panes from Normal and Terminal mode with `<C-hjkl>`
