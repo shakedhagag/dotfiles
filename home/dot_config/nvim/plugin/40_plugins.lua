@@ -601,8 +601,9 @@ later(function()
     -- Mark moved blocks rather than delete + insert (VS Code's experimental
     -- `showMoves`); `gm` aligns a moved block across the panes.
     diff = { compute_moves = true },
-    -- `+12 -4` per file and per group in the explorer (extra git queries).
-    explorer = { line_stats = { enabled = true } },
+    -- Directory tree rather than a flat list (`i` toggles). `+12 -4` per file
+    -- and per group in the explorer (extra git queries).
+    explorer = { view_mode = 'tree', line_stats = { enabled = true } },
     keymaps = {
       view = {
         -- `<Leader>e` (Explore) and `<Leader>b` (Buffer) are prefix groups;

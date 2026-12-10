@@ -65,14 +65,16 @@
 -- It is a global variable which can be use both as `_G.Config` and `Config`
 _G.Config = {}
 
--- Never load netrw (directory browser + `gx` handler): `Config.Explorer`
+-- Never load netrw (directory browser + `gx` handler) or its Nvim 0.13
+-- replacement, the built-in 'dir' browser: `Config.Explorer`
 -- ('plugin/24_explorer.lua') owns directory browsing and `gx` is a built-in
--- default mapping in Nvim 0.12. Skips its startup cost and its attack surface
--- (e.g. the NetrwBookHistSave code-injection fix in 0.12.6). Must stay here:
--- runtime plugins load right after 'init.lua', so setting this in 'plugin/' is
--- too late.
+-- default mapping. Skips netrw's startup cost and its attack surface (e.g. the
+-- NetrwBookHistSave code-injection fix in 0.12.6). Must stay here: runtime
+-- plugins load right after 'init.lua', so setting this in 'plugin/' is too
+-- late.
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
+vim.g.loaded_nvim_dir_plugin = true
 
 -- Define custom autocommand group and helper to create an autocommand.
 -- Autocommands are Neovim's way to define actions that are executed on events

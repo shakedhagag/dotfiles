@@ -177,7 +177,7 @@ end
 ---@return boolean repaired
 M.edit = function(edit, enc)
   if type(edit.text) ~= 'string' or not (edit.range and edit.textDocument) then return false end
-  local buf = vim.fn.bufnr(vim.uri_to_fname(edit.textDocument.uri), false)
+  local buf = vim.fn.bufnr(vim.uri.to_fname(edit.textDocument.uri), false)
   if buf == -1 or not vim.api.nvim_buf_is_loaded(buf) then return false end
   if edit.textDocument.version ~= vim.lsp.util.buf_versions[buf] then return false end
   local lang = vim.treesitter.language.get_lang(vim.bo[buf].filetype)

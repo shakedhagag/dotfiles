@@ -169,13 +169,13 @@ Config.Pickers.prompt_refresh = function(ev)
   for _, picker in ipairs(Snacks.picker.get({ tab = false })) do
     local win = picker.input.win
     if win.buf == ev.buf and win.augroup then
-      vim.api.nvim_exec_autocmds('TextChangedI', { group = win.augroup, buffer = ev.buf })
+      vim.api.nvim_exec_autocmds('TextChangedI', { group = win.augroup, buf = ev.buf })
     end
   end
 end
 Config.new_autocmd('FileType', 'snacks_picker_input', function(ev)
   vim.api.nvim_create_autocmd('TextChangedP', {
-    buffer = ev.buf, desc = 'Refilter picker while completing',
+    buf = ev.buf, desc = 'Refilter picker while completing',
     callback = function(e) Config.Pickers.prompt_refresh(e) end,
   })
 end, 'Refilter picker while completing')

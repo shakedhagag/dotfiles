@@ -168,7 +168,7 @@ local attach = function(buf)
   vim.keymap.set('n', 'gf', function()
     local cursor = vim.api.nvim_win_get_cursor(0)
     links.open(vim.api.nvim_get_current_win(), cursor[1], cursor[2] + 1)
-  end, { buffer = buf, desc = 'Open terminal file at cursor' })
+  end, { buf = buf, desc = 'Open terminal file at cursor' })
 end
 
 vim.api.nvim_create_autocmd('TermOpen', {

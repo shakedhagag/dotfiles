@@ -34,7 +34,7 @@ return {
   },
   before_init = function(params, config)
     local root_uri = params and params.rootUri
-    local root_path = root_uri and vim.uri_to_fname(root_uri) or nil
+    local root_path = root_uri and vim.uri.to_fname(root_uri) or nil
     local css_file = frame_globals_css(root_path)
     config.settings = vim.tbl_deep_extend('keep', config.settings or {}, {
       editor = {

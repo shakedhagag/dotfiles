@@ -120,7 +120,7 @@ end
 
 local attach_buf_keymaps = function(buf)
   local map = function(modes, lhs, rhs, desc)
-    vim.keymap.set(modes, lhs, rhs, { buffer = buf, silent = true, nowait = true, desc = desc })
+    vim.keymap.set(modes, lhs, rhs, { buf = buf, silent = true, nowait = true, desc = desc })
   end
 
   -- Escape from Terminal mode to Normal mode for scrollback and tab keys.
@@ -260,7 +260,7 @@ adopt_terminals = function()
   if not (bottom and bottom[1] == 'leaf' and bottom[2] == state.win) then
     vim.api.nvim_win_call(state.win, function()
       vim.cmd('wincmd J')
-      vim.api.nvim_win_set_height(0, state.height)
+      vim.api.nvim_win_resize(0, -1, state.height)
     end)
   end
 end

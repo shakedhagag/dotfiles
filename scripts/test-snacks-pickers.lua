@@ -187,7 +187,7 @@ local ok, err = xpcall(function()
   assert(vim.wait(1000, function() return prompt.input.win:valid() and #prompt:items() == 2 end), 'Picker did not open')
   local pbuf = prompt.input.win.buf
   vim.api.nvim_buf_set_lines(pbuf, 0, -1, false, { 'alp' })
-  vim.api.nvim_exec_autocmds('TextChangedP', { buffer = pbuf })
+  vim.api.nvim_exec_autocmds('TextChangedP', { buf = pbuf })
   assert(vim.wait(1000, function() return #prompt:items() == 1 end), 'Results froze while the completion menu was open')
   -- Prompt keys drive the menu when it is open, else the picker.
   local pumvisible, feedkeys, complete_info = vim.fn.pumvisible, vim.api.nvim_feedkeys, vim.fn.complete_info
