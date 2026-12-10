@@ -1,5 +1,6 @@
 {
-  "editor.fontFamily": "GeistMono Nerd Font",
+  "editor.fontFamily": "OpenMono Nerd",
+  "editor.semanticHighlighting.enabled": true,
   "editor.tabSize": 2,
   "workbench.editor.revealIfOpen": true,
   "editor.suggestOnTriggerCharacters": false,
@@ -11,7 +12,6 @@
   "tailwindCSS.includeLanguages": {
     "plaintext": "html",
   },
-  "js/ts.validate.enabled": false,
   "editor.linkedEditing": true,
   "editor.quickSuggestions": {
     "strings": "on",
@@ -22,20 +22,24 @@
   "files.trimTrailingWhitespace": true,
   "git.confirmSync": false,
   "git.enableSmartCommit": true,
-  "terminal.integrated.lineHeight": 1,
+  "terminal.integrated.lineHeight": 1.17, // Ghostty: adjust-cell-height = 17%
+  "terminal.integrated.minimumContrastRatio": 1, // keep the palette's colors as Ghostty does
+  "terminal.integrated.drawBoldTextInBrightColors": false, // Ghostty: bold-is-bright = false
+  "terminal.integrated.macOptionIsMeta": true, // Ghostty: macos-option-as-alt = true
+  "terminal.integrated.profiles.osx": {
+    "zsh": { "path": "zsh", "args": ["-l"] },
+    "lazygit": {
+      "path": "/opt/homebrew/bin/lazygit",
+      "overrideName": true,
+      "args": [
+        "--use-config-file",
+        "/Users/shakedhagag/.config/lazygit/config.yml,/Users/shakedhagag/Library/Application Support/Cursor/User/lazygit-cursor.yml",
+      ],
+    },
+  },
   "terminal.integrated.env.osx": {
     "PYTHONPATH": "${workspaceFolder}",
   },
-  "terminal.integrated.allowChords": false,
-  "terminal.integrated.commandsToSkipShell": [
-    "workbench.action.navigateLeft",
-    "workbench.action.navigateRight",
-    "workbench.action.navigateUp",
-    "workbench.action.navigateDown",
-    "workbench.action.terminal.split",
-    "workbench.action.focusActiveEditorGroup",
-    "workbench.action.terminal.toggleTerminal",
-  ],
   "explorer.confirmDelete": false,
   "editor.matchBrackets": "always",
   "workbench.editor.highlightModifiedTabs": true,
@@ -86,6 +90,7 @@
   "vim.startInInsertMode": false,
   "editor.accessibilitySupport": "off",
   "explorer.confirmDragAndDrop": false,
+  "workbench.editor.empty.hint": "hidden",
   "git.ignoreRebaseWarning": true,
   "accessibility.signals.terminalBell": {
     "sound": "on",
@@ -137,8 +142,6 @@
   "githubPullRequests.pushBranch": "always",
   "workbench.experimental.share.enabled": true,
   "diffEditor.experimental.useTrueInlineView": true,
-  // One column, so <leader>go draws deletions in the file instead of a side-by-side diff.
-  "diffEditor.renderSideBySide": false,
   "diffEditor.hideUnchangedRegions.contextLineCount": 6,
   "vim.camelCaseMotion.enable": true,
   "vim.cursorStylePerMode.visual": "block-outline",
@@ -148,6 +151,14 @@
 
   "coderabbit.agentType": "opencode",
   "workbench.activityBar.location": "top",
+  "json.schemaDownload.trustedDomains": {
+    "https://schemastore.azurewebsites.net/": true,
+    "https://raw.githubusercontent.com/": true,
+    "https://www.schemastore.org/": true,
+    "https://json.schemastore.org/": true,
+    "https://json-schema.org/": true,
+    "https://biomejs.dev": true,
+  },
   "security.promptForLocalFileProtocolHandling": false,
   "editor.lineNumbers": "relative", // Relative line numbers (Vim-style)
   "editor.scrollBeyondLastLine": false, // Don't scroll past end of file
@@ -159,7 +170,20 @@
   "editor.minimap.scale": 2, // Larger minimap scale
   "editor.cursorBlinking": "solid", // Solid cursor (Vim-like)
   "editor.formatOnSave": false, // Format on save (set to true if desired)
-  "search.seedWithNearestWord": true,
+  "search.seedWithNearestWord": true, // Find in files starts from the word under the cursor (nvim <leader>fG)
+  // Ctrl+h/j/k/l move between panes from the terminal too (keybindings.json).
+  "terminal.integrated.commandsToSkipShell": [
+    "workbench.action.navigateLeft",
+    "workbench.action.navigateRight",
+    "workbench.action.navigateUp",
+    "workbench.action.navigateDown",
+    "workbench.action.terminal.split",
+    "workbench.action.focusActiveEditorGroup",
+    "workbench.action.terminal.toggleTerminal",
+  ],
+  "terminal.integrated.allowChords": false,
+  "terminal.integrated.defaultProfile.osx": "zsh",
+  "diffEditor.renderSideBySide": false,
   "vim.leader": "<space>", // Space as leader key (LazyVim standard)
   "vim.useSystemClipboard": true, // Use system clipboard for yank/paste
   "vim.useCtrlKeys": true, // Enable Vim Ctrl key bindings
@@ -185,7 +209,70 @@
     "statusBar.noFolderBackground": "#519aba",
     "statusBar.debuggingBackground": "#519aba",
     "statusBar.foreground": "#ffffff",
-    "statusBar.debuggingForeground": "#ffffff"
+    "statusBar.debuggingForeground": "#ffffff",
+    "[Solarized Osaka]": {
+      "peekViewResult.background": "#001e26",
+      "editor.foreground": "#93a1a1",
+      "textBlockQuote.background": "#002b36",
+      "textBlockQuote.border": "#2aa198",
+      "textPreformat.foreground": "#2aa198",
+      "textPreformat.background": "#002b36",
+      "button.background": "#1a6265",
+      "button.hoverBackground": "#1c756e",
+      "button.foreground": "#fdf6e3",
+      "button.border": "#2aa19866",
+      "button.secondaryBackground": "#073642",
+      "button.secondaryHoverBackground": "#0b4554",
+      "button.secondaryForeground": "#c3cfcf",
+      "button.separator": "#fdf6e366",
+      "editorGutter.commentRangeForeground": "#0b3a44",
+      "editorGutter.commentGlyphForeground": "#93a1a1",
+      "editorGutter.commentUnresolvedGlyphForeground": "#2aa198",
+      "peekViewEditor.background": "#00141a",
+      "peekViewEditorGutter.background": "#00141a",
+      "peekView.border": "#2aa19866",
+      "editorCommentsWidget.unresolvedBorder": "#2aa198",
+      "editorCommentsWidget.resolvedBorder": "#586e75",
+      "editorCommentsWidget.rangeBackground": "#2aa1981a",
+      "editorCommentsWidget.rangeActiveBackground": "#2aa19833",
+      "editorCommentsWidget.replyInputBackground": "#002b36",
+      "foreground": "#c3cfcf",
+      "descriptionForeground": "#93a1a1",
+      "textLink.foreground": "#2aa198",
+      "checkbox.background": "#00141a",
+      "checkbox.foreground": "#2aa198",
+      "checkbox.border": "#586e7580",
+      "checkbox.selectBackground": "#002b36",
+      "checkbox.selectBorder": "#2aa198",
+      "tree.indentGuidesStroke": "#1e3a42",
+      "tree.inactiveIndentGuidesStroke": "#0f2a32",
+      "list.inactiveSelectionForeground": "#eee8d5",
+      "list.activeSelectionForeground": "#eee8d5",
+      "list.activeSelectionBackground": "#073642",
+      "list.hoverBackground": "#04232c"
+    },
+    "statusBarItem.prominentBackground": "#519aba",
+    "statusBarItem.prominentForeground": "#ffffff"
+  },
+  "editor.tokenColorCustomizations": {
+    "textMateRules": [
+      {
+        "scope": [
+          "comment",
+          "punctuation.definition.comment",
+          "storage.type.function",
+          "storage.type.type",
+          "storage.type.interface",
+          "storage.type.class",
+          "storage.type.enum",
+          "storage.type",
+          "keyword.control.import",
+          "keyword.control.export",
+          "keyword.control.from",
+        ],
+        "settings": { "fontStyle": "italic" },
+      },
+    ],
   },
   "vim.insertModeKeyBindings": [
     {
@@ -199,7 +286,7 @@
   ],
   "vim.normalModeKeyBindingsNonRecursive": [
     {
-      "before": ["^"],
+      "before": ["^"], // nvim: ^ goes to column 0
       "after": ["0"],
     },
     {
@@ -306,7 +393,7 @@
     },
     {
       "before": ["<leader>", "s", "h"], // <leader>sh = help (all commands)
-      "commands": ["workbench.action.showCommands"],
+      "commands": ["workbench.action.showAllCommands"],
     },
     // ┌────────────────────────────────────────────────────────────────────────────────┐
     // │ CODE ACTIONS - <leader>c* prefix (LSP operations)                              │
@@ -359,6 +446,10 @@
     {
       "before": ["g", "D"], // gD = goto declaration
       "commands": ["editor.action.revealDeclaration"],
+    },
+    {
+      "before": ["g", "r", "d"], // g r d = goto definition (Zed parity)
+      "commands": ["editor.action.revealDefinition"],
     },
     {
       "before": ["g", "r", "r"], // g r r = goto references (Zed parity; replaces bare "gr" so the 3-key chain isn't shadowed)
@@ -440,6 +531,10 @@
       "commands": ["git.blame.toggleEditorDecoration"],
     },
     {
+      "before": ["<leader>", "g", "B"], // <leader>gB = git browse (open on remote - GitLens)
+      "commands": ["gitlens.openFileOnRemote"],
+    },
+    {
       "before": ["<leader>", "g", "d"], // <leader>gd = git diff (show changes)
       "commands": ["git.openChange"],
     },
@@ -450,6 +545,14 @@
     {
       "before": ["<leader>", "g", "l"], // <leader>gl = source control history/graph (built-in, no GitLens dependency)
       "commands": ["workbench.scm.history.focus"],
+    },
+    {
+      "before": ["<leader>", "g", "L"], // <leader>gL = git log (branch history - GitLens)
+      "commands": ["gitlens.showQuickRepoHistory"],
+    },
+    {
+      "before": ["<leader>", "g", "c"], // <leader>gc = git commits (show commit details - GitLens)
+      "commands": ["gitlens.showQuickCommitDetails"],
     },
     {
       "before": ["<leader>", "g", "r"], // <leader>gr = git restore/clean (Zed parity)
@@ -584,7 +687,7 @@
   //
   "vim.visualModeKeyBindings": [
     {
-      "before": ["^"],
+      "before": ["^"], // nvim: ^ goes to column 0
       "after": ["0"],
     },
     {
@@ -610,22 +713,8 @@
   "workbench.colorTheme": "Solarized Osaka",
   "githubPullRequests.hideViewedFiles": true,
   "terminal.integrated.fontLigatures.enabled": true,
-  "terminal.integrated.fontFamily": "Ioskeley Nerd Font Mono",
-  "terminal.integrated.profiles.osx": {
-    "zsh": {
-      "path": "zsh",
-      "args": ["-l"],
-    },
-    "lazygit": {
-      "path": "/opt/homebrew/bin/lazygit",
-      "overrideName": true,
-      "args": [
-        "--use-config-file",
-        "/Users/shakedhagag/.config/lazygit/config.yml,/Users/shakedhagag/Library/Application Support/Cursor/User/lazygit-cursor.yml",
-      ],
-    },
-  },
-  "terminal.integrated.defaultProfile.osx": "zsh",
+  "terminal.integrated.fontFamily": "'Ioskeley Mono', 'IoskeleyMonoTerm Nerd Font'",
+  "terminal.integrated.rescaleOverlappingGlyphs": true,
   "yaml.disableSchemaDetection": [
     "**/.github/workflows/*.yml",
     "**/.github/workflows/*.yaml",
@@ -635,7 +724,18 @@
     "**/.forgejo/workflows/*.yaml",
   ],
   "git.detectWorktrees": true,
+  "scm.repositories.visible": 20,
+  "scm.repositories.explorer": true,
   "workbench.startupEditor": "none",
   "claudeCode.preferredLocation": "panel",
   "go.toolsManagement.autoUpdate": true,
+  "claudeCode.hideOnboarding": true,
+  "claudeCode.useTerminal": true,
+  "workbench.editor.newTabButton": true,
+  "diffEditor.diffAlgorithm": "advanced-wasm",
+  "comments.thread.experimental.style": "floating",
+  "js/ts.experimental.useTsgo": true,
+  "diffEditor.hideUnchangedRegions.enabled": true,
+  "editor.textMateWebAssembly": true,
+  "editor.experimentalGpuAcceleration": "on",
 }
