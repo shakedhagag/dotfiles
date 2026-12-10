@@ -77,4 +77,33 @@ vim.api.nvim_create_autocmd('TermRequest', {
   end,
 })
 
+-- Text yanked from a terminal for pasting elsewhere: blank out the agent chat
+-- markers that lead a line, drop trailing whitespace and the common indent.
+M.clean_yank = function(lines)
+  local out = {}
+  for i, line in ipairs(lines) do
+    out[i] = line:gsub('^(%s*)⏺', '%1 '):gsub('^(%s*)❯', '%1 '):gsub('%s+$', '')
+  end
+  return vim.split(vim.text.indent(0, table.concat(out, '\n')), '\n')
+end
+
+vim.api.nvim_create_autocmd('TextYankPost', {
+  group = vim.api.nvim_create_augroup('config-term-yank', {}),
+  desc = 'Clean up text yanked from a terminal',
+  callback = function(ev)
+    local event = vim.v.event
+    if vim.bo[ev.buf].buftype ~= 'terminal' or event.operator ~= 'y' then return end
+    local regname, regtype, lines = event.regname, event.regtype, M.clean_yank(event.regcontents)
+    -- Deferred: writing a register (and the clipboard) from inside the yank is unsafe.
+    vim.schedule(function()
+      vim.fn.setreg(regname == '' and '"' or regname, lines, regtype)
+      if regname ~= '' then return end
+      -- An unnamed yank also went to the clipboard register ('clipboard').
+      local clipboard = vim.opt.clipboard:get()
+      if vim.tbl_contains(clipboard, 'unnamedplus') then vim.fn.setreg('+', lines, regtype) end
+      if vim.tbl_contains(clipboard, 'unnamed') then vim.fn.setreg('*', lines, regtype) end
+    end)
+  end,
+})
+
 return M

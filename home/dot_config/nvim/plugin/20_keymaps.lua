@@ -36,11 +36,38 @@ nmap('L', '<Cmd>bnext<CR>', 'Next buffer')
 -- Buffer picker (Zed: `space space` = tab_switcher::Toggle)
 nmap('<Leader><Leader>', function() Config.Pickers.buffers() end, 'Buffers')
 
--- Clear search highlight and LSP reference highlights
+-- Clear search highlight, LSP reference highlights and multicursors.
+local multicursor_ns = vim.api.nvim_create_namespace('nvim.multicursor')
+local has_multicursors = function()
+  return #vim.api.nvim_buf_get_extmarks(0, multicursor_ns, 0, -1, { limit = 1 }) > 0
+end
+local clear_multicursors = function() vim.api.nvim_buf_clear_namespace(0, multicursor_ns, 0, -1) end
 nmap('<Esc>', function()
   if vim.v.hlsearch == 1 then vim.cmd('nohlsearch') end
   vim.lsp.buf.clear_references()
-end, 'Clear highlights')
+  clear_multicursors()
+end, 'Clear highlights and multicursors')
+
+-- Multicursor (VS Code: `cmd-d` = add next occurrence). `Q` starts a cursor,
+-- then each `<C-n>` keeps one here and jumps to the next match of the word
+-- under the cursor. `1Q` forces placement, so it never toggles one off.
+nmap('<C-n>', '1Q*', 'Multicursor: add next match')
+
+-- Charwise/linewise Visual `I`/`A` edit every selected line (VS Code: cursors
+-- on line ends): `Q` puts a cursor on each line, and they are cleared again
+-- on leaving Insert mode. Blockwise Visual keeps its built-in `I`/`A`.
+local insert_on_each_line = function(key)
+  return function()
+    if not vim.fn.mode():match('^[vV]') then return key end
+    vim.api.nvim_create_autocmd('InsertLeave', {
+      buf = 0, once = true, desc = 'Clear multicursors',
+      callback = function() vim.schedule(clear_multicursors) end,
+    })
+    return 'Q' .. key
+  end
+end
+vim.keymap.set('x', 'I', insert_on_each_line('I'), { expr = true, desc = 'Insert on each line' })
+vim.keymap.set('x', 'A', insert_on_each_line('A'), { expr = true, desc = 'Append on each line' })
 
 -- Splits (Zed: `s s` SplitDown, `s v` SplitAndMoveRight, `s h`/`s l` move item)
 
@@ -144,7 +171,12 @@ end
 vim.keymap.set({ 'n', 't' }, '<C-h>', function() Config.Splits.navigate('h') end, { desc = 'Go to left window/pane' })
 vim.keymap.set({ 'n', 't' }, '<C-j>', function() Config.Splits.navigate('j') end, { desc = 'Go to lower window/pane' })
 vim.keymap.set({ 'n', 't' }, '<C-k>', function() Config.Splits.navigate('k') end, { desc = 'Go to upper window/pane' })
-vim.keymap.set({ 'n', 't' }, '<C-l>', function() Config.Splits.navigate('l') end, { desc = 'Go to right window/pane' })
+-- `<C-l>` keeps its built-in multicursor role (`:h mcursor-clear`) while the
+-- buffer has cursors; otherwise it navigates.
+vim.keymap.set({ 'n', 't' }, '<C-l>', function()
+  if vim.fn.mode() == 'n' and has_multicursors() then return clear_multicursors() end
+  Config.Splits.navigate('l')
+end, { desc = 'Clear multicursors, else go to right window/pane' })
 
 -- Open the file explorer ('plugin/24_explorer.lua') at the current file with `-`.
 nmap('-', function() Config.Explorer.open_at_file() end, 'Explore at file')

@@ -75,8 +75,9 @@ require('vim._core.ui2').enable()
 vim.o.fillchars = 'eob: ,fold:╌,foldopen:,foldclose:,diff:╱'
 
 -- Diff mode closer to delta: histogram algorithm, word-level inline emphasis.
-vim.opt.diffopt:remove('inline:char')
-vim.opt.diffopt:append({ 'algorithm:histogram', 'inline:word' })
+vim.opt.diffopt:remove({ 'inline:char', 'linematch:40' })
+vim.opt.diffopt:append({ 'algorithm:histogram', 'inline:word', 'linematch:60' })
+vim.opt.jumpoptions:append('view') -- `<C-o>`/`<C-i>` also restore the scroll position
 vim.o.listchars = 'extends:…,nbsp:␣,precedes:…,tab:> '
 
 -- Folds (see `:h fold-commands`, `:h zM`, `:h zR`, `:h zA`, `:h zj`)
@@ -173,6 +174,20 @@ local format_on_save = function(args)
   require('conform').format({ bufnr = args.buf })
 end
 Config.new_autocmd('BufWritePre', '*', format_on_save, 'Format on save')
+
+-- Autosave the current file when Neovim loses focus (VS Code:
+-- `files.autoSave: onFocusChange`). Only existing, writable file buffers;
+-- `nested` so the write still runs format on save.
+vim.api.nvim_create_autocmd('FocusLost', {
+  group = vim.api.nvim_create_augroup('config-autosave', {}),
+  nested = true,
+  desc = 'Autosave on focus loss',
+  callback = function()
+    if vim.bo.buftype ~= '' or vim.bo.readonly or not vim.bo.modifiable then return end
+    if vim.fn.filereadable(vim.fn.expand('%:p')) == 0 then return end
+    vim.cmd('silent! lockmarks update')
+  end,
+})
 
 -- There are other autocommands created by 'mini.basics'. See 'plugin/30_mini.lua'.
 

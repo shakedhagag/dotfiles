@@ -200,9 +200,9 @@
   "vim.statusBarColors.visualblock": "#c678dd", // Purple for visual block mode
   "vim.statusBarColors.replace": "#e06c75", // Red for replace mode
   "workbench.colorCustomizations": {
-    "statusBar.background": "#c678dd",
-    "statusBar.noFolderBackground": "#c678dd",
-    "statusBar.debuggingBackground": "#c678dd",
+    "statusBar.background": "#519aba",
+    "statusBar.noFolderBackground": "#519aba",
+    "statusBar.debuggingBackground": "#519aba",
     "statusBar.foreground": "#ffffff",
     "statusBar.debuggingForeground": "#ffffff",
     "[Solarized Osaka]": {
@@ -246,7 +246,7 @@
       "list.activeSelectionBackground": "#073642",
       "list.hoverBackground": "#04232c"
     },
-    "statusBarItem.prominentBackground": "#c678dd",
+    "statusBarItem.prominentBackground": "#519aba",
     "statusBarItem.prominentForeground": "#ffffff"
   },
   "editor.tokenColorCustomizations": {
