@@ -10,6 +10,9 @@ defaults write com.superlogical.rex Workspace.terminalFontName -string "OpenMono
 defaults write com.superlogical.rex Workspace.terminalFontPointSize -float 14.5
 defaults write com.superlogical.rex Workspace.terminalFallbackFontNames -array "IoskeleyMonoTerm Nerd Font" "GeistMono Nerd Font Mono"
 # Line height (Ghostty adjust-cell-height = 17%): set in Settings > Terminal.
+# Option sends Alt (Ghostty macos-option-as-alt = true), so Neovim gets <M-j>/<M-k>
+# (mini.move) instead of ∆/˚. Also: command palette > "Change Option Key Behavior".
+defaults write com.superlogical.rex Workspace.terminalOptionKeyBehavior -string actsAsAlt
 ```
 
 Theme: import `~/.config/ghostty/themes/solarized-osaka-vivid` (a Ghostty theme

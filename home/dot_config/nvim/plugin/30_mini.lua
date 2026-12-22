@@ -70,6 +70,8 @@ now(function()
       windows = false,
       -- Create `<M-hjkl>` mappings for navigation in Insert and Command modes
       move_with_alt = true,
+      -- `n`/`N` open folds at the match; `*`/`#` highlight without moving
+      search = true,
     },
   })
   -- Release `gp` and `gP` owned by 'yanky.nvim' in 'plugin/40_plugins.lua'.
@@ -673,13 +675,6 @@ end)
 -- NOTE: 'mini.map' is deliberately NOT enabled here.
 -- The `<Leader>m` prefix is used for Zed-parity mappings instead
 -- (`<Leader>m` zoom, `<Leader>mf` modified files). See 'plugin/20_keymaps.lua'.
---
--- Still open enough folds when jumping between search matches.
-later(function()
-  for _, key in ipairs({ 'n', 'N', '*', '#' }) do
-    vim.keymap.set('n', key, key .. 'zv')
-  end
-end)
 
 -- Move any selection in any direction. Example usage in Normal mode:
 -- - `<M-j>`/`<M-k>` - move current line down / up

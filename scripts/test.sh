@@ -15,6 +15,9 @@ cd "$(dirname "$0")/.."
 # shell running this is often an agent's Rex or Herdr pane, which must not leak.
 unset REX_SERVER REX_SESSION REX_BLOCK REX_BIN_DIR \
   HERDR_ENV HERDR_PANE_ID HERDR_WORKSPACE_ID HERDR_BIN_PATH
+# Committing with explicit paths hands hooks an absolute GIT_INDEX_FILE. Left
+# set, tests that build a throwaway repo write into the index being committed.
+unset $(git rev-parse --local-env-vars)
 # macOS TMPDIR lives under /var, a symlink to /private/var; tests compare
 # resolved paths, so hand them the resolved one.
 TMPDIR=$(cd "${TMPDIR:-/tmp}" && pwd -P)
