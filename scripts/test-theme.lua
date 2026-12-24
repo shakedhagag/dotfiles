@@ -3,8 +3,10 @@
 local ok, err = xpcall(function()
   assert(vim.wait(5000, function() return Config.later_pending == 0 end), 'Deferred config did not finish')
   assert(vim.g.colors_name == 'solarized-osaka' and package.loaded['solarized-osaka'], 'Solarized Osaka is not loaded')
-  assert(require('solarized-osaka.config').options.style == '', 'Use the default Solarized Osaka style, the VS Code palette')
-  assert(not package.loaded.onedarkpro, 'One Dark Pro is still loaded')
+  assert(
+    require('solarized-osaka.config').options.style == '',
+    'Use the default Solarized Osaka style, the VS Code palette'
+  )
   assert(vim.o.termguicolors, 'True color is disabled')
   assert(vim.o.laststatus == 3, 'Use a global statusline so horizontal splits have a line separator')
   assert(vim.o.cmdheight == 0, 'The idle command line must not leave a gap below the statusline')
@@ -29,13 +31,22 @@ local ok, err = xpcall(function()
     assert(color('Keyword') == c.green and color('Function') == c.blue, 'Palette is not the default style')
     assert(color('@variable.typescript') == c.base0, 'TypeScript variables should be plain text')
     assert(color('@variable.member') == color('@property'), 'Members should share the property color')
-    assert(color('Comment') == c.base01 and color('LineNr') == c.base01, 'Comments and line numbers should share the dim grey')
+    assert(
+      color('Comment') == c.base01 and color('LineNr') == c.base01,
+      'Comments and line numbers should share the dim grey'
+    )
     assert(color('CursorLineNr') == c.base0, 'The cursor line number should stand out')
     assert(Snacks.indent.enabled, 'Indent guides are off')
-    assert(color('SnacksIndent') == c.base02 and color('MiniIndentscopeSymbol') == c.blue, 'Indent guides lost their colors')
+    assert(
+      color('SnacksIndent') == c.base02 and color('MiniIndentscopeSymbol') == c.blue,
+      'Indent guides lost their colors'
+    )
     assert(c.base04 == '#00141a', 'Background should be the VS Code editor background')
     assert(package.loaded.dropbar, 'Breadcrumbs are not loaded')
-    assert(hl('WinBar').bg == nil and color('WinBar') == c.base0, 'Breadcrumb bar should be plain text on the editor background')
+    assert(
+      hl('WinBar').bg == nil and color('WinBar') == c.base0,
+      'Breadcrumb bar should be plain text on the editor background'
+    )
     assert(hl('DropBarMenuNormalFloat').bg, 'Breadcrumb dropdowns need a solid background')
     assert(vim.api.nvim_get_hl(0, { name = 'Folded', link = true }).link == 'LineNr', 'Fold styling was lost')
   end
@@ -46,9 +57,15 @@ local ok, err = xpcall(function()
   local check_file_tabs = function()
     local config = require('bufferline.config')
     assert(config.options.mode == 'buffers', 'Styling must not switch file tabs to Vim tabpages')
-    assert(config.options.style_preset == require('bufferline').style_preset.default, 'Use the standard Bufferline preset')
+    assert(
+      config.options.style_preset == require('bufferline').style_preset.default,
+      'Use the standard Bufferline preset'
+    )
     assert(config.options.separator_style == 'slant', 'Use the README slanted tab style')
-    assert(config.options.diagnostics == 'nvim_lsp' and config.options.diagnostics_update_on_event, 'Refresh native LSP indicators when diagnostics change')
+    assert(
+      config.options.diagnostics == 'nvim_lsp' and config.options.diagnostics_update_on_event,
+      'Refresh native LSP indicators when diagnostics change'
+    )
     assert(config.options.show_buffer_close_icons and config.options.show_close_icon, 'Use the standard close buttons')
     assert(config.options.custom_areas == nil, 'Remove the custom outer frame')
     for _, group in ipairs({ 'BufferLineBufferSelected', 'BufferLineBackground', 'BufferLineFill' }) do
@@ -81,7 +98,10 @@ local ok, err = xpcall(function()
   local dirty = render_tabs()
   assert(dirty:find('●', 1, true) and not clean:find('●', 1, true), 'Dirty dot should only appear on modified tabs')
   assert(vim.fn.strdisplaywidth(clean) == vim.fn.strdisplaywidth(dirty), 'Dirty dot should not shift neighboring tabs')
-  assert(clean:find(require('bufferline.config').options.buffer_close_icon, 1, true), 'Missing standard file close button')
+  assert(
+    clean:find(require('bufferline.config').options.buffer_close_icon, 1, true),
+    'Missing standard file close button'
+  )
   assert(not clean:find('│', 1, true), 'The custom outer frame is still rendered')
   assert(clean:find('', 1, true) and clean:find('', 1, true), 'Slanted separators are not rendered')
   local elements = require('bufferline').get_elements().elements

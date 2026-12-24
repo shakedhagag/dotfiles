@@ -370,26 +370,6 @@
     "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
   },
   {
-    "key": "[ d",
-    "command": "editor.action.marker.prevInFiles",
-    "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
-  },
-  {
-    "key": "] d",
-    "command": "editor.action.marker.nextInFiles",
-    "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
-  },
-  {
-    "key": "[ h",
-    "command": "workbench.action.editor.previousChange",
-    "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
-  },
-  {
-    "key": "] h",
-    "command": "workbench.action.editor.nextChange",
-    "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
-  },
-  {
     "key": "space b a",
     "command": "workbench.action.openPreviousRecentlyUsedEditorInGroup",
     "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"

@@ -103,20 +103,6 @@ customCommands:
         initialValue: 'frm-'
     command: "git checkout -b \"{{.Form.Type}}/$(printf '%s' '{{.Form.Ticket}}' | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')\" \"{{.SelectedLocalBranch.Name}}\""
     loadingText: 'Creating branch'
-  - key: '<c-c>'
-    command: 'sh "${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/scripts/claude-commit.sh" commit'
-    context: 'files'
-    description: 'AI commit with Claude Haiku'
-    loadingText: 'Generating commit...'
-    output: popup
-    outputTitle: 'Claude commit'
-  - key: '<c-a>'
-    command: 'sh "${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/scripts/claude-commit.sh" atomic-commit'
-    context: 'files'
-    description: 'AI atomic commits with Claude Haiku'
-    loadingText: 'Generating atomic commits...'
-    output: popup
-    outputTitle: 'Claude atomic commits'
   # Not <c-o>: that shadows the built-in copyToClipboard in these panels.
   - key: '<c-g>'
     command: >-

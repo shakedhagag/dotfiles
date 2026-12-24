@@ -20,11 +20,27 @@ local function resolve(value, seen)
 end
 local function check(tree)
   for _, value in pairs(tree) do
-    if type(value) == 'table' then check(value) else resolve(value) end
+    if type(value) == 'table' then
+      check(value)
+    else
+      resolve(value)
+    end
   end
 end
 check(tokens)
-for _, name in ipairs({ 'gray', 'red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'accent', 'interactive', 'neutral' }) do
+for _, name in ipairs({
+  'gray',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'cyan',
+  'blue',
+  'purple',
+  'accent',
+  'interactive',
+  'neutral',
+}) do
   local scale = resolve(theme.dark.hue[name])
   assert(type(scale) == 'table', 'Missing hue: ' .. name)
   for step = 1, 9 do

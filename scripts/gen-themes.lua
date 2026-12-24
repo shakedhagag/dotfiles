@@ -47,13 +47,16 @@ local kitty_keys = {
   ['selection-foreground'] = 'selection_foreground',
 }
 local kitty = {}
+local ansi, ghostty = {}, {} -- for the terminals below
 for line in extra('ghostty', colors):gmatch('[^\n]+') do
   local n, color = line:match('^palette%s*=%s*(%d+)=(#%x+)')
   local key, value = line:match('^([%w-]+)%s*=%s*(#%x+)')
   if n then
+    ansi[tonumber(n) + 1] = color
     table.insert(kitty, ('color%s %s'):format(n, color))
-  elseif key and kitty_keys[key] then
-    table.insert(kitty, ('%s %s'):format(kitty_keys[key], value))
+  elseif key then
+    ghostty[key] = value
+    if kitty_keys[key] then table.insert(kitty, ('%s %s'):format(kitty_keys[key], value)) end
   end
 end
 vim.list_extend(kitty, {
@@ -68,6 +71,65 @@ vim.list_extend(kitty, {
   'inactive_border_color ' .. colors.bg_highlight,
 })
 write('kitty/themes/solarized-osaka-vivid.conf', '#', table.concat(kitty, '\n') .. '\n')
+
+-- WezTerm and Windows Terminal (the Windows stand-ins for Ghostty): its values
+-- again, with kitty's tab colors.
+local quoted = function(from, to) return "'" .. table.concat(ansi, "', '", from, to) .. "'" end
+local tab = function(bg, fg) return ("{ bg_color = '%s', fg_color = '%s' }"):format(bg, fg) end
+local active, inactive = tab(colors.bg_highlight, colors.fg), tab(colors.bg, colors.base00)
+write(
+  'wezterm/colors.lua',
+  '--',
+  table.concat({
+    'return {',
+    ("  foreground = '%s',"):format(ghostty.foreground),
+    ("  background = '%s',"):format(ghostty.background),
+    ("  cursor_bg = '%s',"):format(ghostty['cursor-color']),
+    ("  cursor_fg = '%s',"):format(ghostty.background),
+    ("  cursor_border = '%s',"):format(ghostty['cursor-color']),
+    ("  selection_bg = '%s',"):format(ghostty['selection-background']),
+    ("  selection_fg = '%s',"):format(ghostty['selection-foreground']),
+    ('  ansi = { %s },'):format(quoted(1, 8)),
+    ('  brights = { %s },'):format(quoted(9, 16)),
+    '  tab_bar = {',
+    ("    background = '%s',"):format(colors.bg),
+    ('    active_tab = %s,'):format(active),
+    ('    inactive_tab = %s,'):format(inactive),
+    ('    inactive_tab_hover = %s,'):format(active),
+    ('    new_tab = %s,'):format(inactive),
+    ('    new_tab_hover = %s,'):format(active),
+    '  },',
+    '}',
+    '',
+  }, '\n')
+)
+
+local scheme = {
+  name = 'Solarized Osaka Vivid',
+  foreground = ghostty.foreground,
+  background = ghostty.background,
+  cursorColor = ghostty['cursor-color'],
+  selectionBackground = ghostty['selection-background'],
+}
+for i, name in ipairs({ 'Black', 'Red', 'Green', 'Yellow', 'Blue', 'Purple', 'Cyan', 'White' }) do
+  scheme[name:lower()] = ansi[i]
+  scheme['bright' .. name] = ansi[i + 8]
+end
+local windows_terminal_profile = function(guid)
+  return { updates = guid, colorScheme = scheme.name, font = { face = 'GeistMono NF', size = 11 } }
+end
+write(
+  '../AppData/Local/Microsoft/Windows Terminal/Fragments/dotfiles/solarized-osaka.json.tmpl',
+  nil,
+  json({
+    schemes = { scheme },
+    -- Windows PowerShell and PowerShell 7: the two built-in profiles.
+    profiles = {
+      windows_terminal_profile('{574e775e-4f2a-5b96-ac1e-a2962a402336}'),
+      windows_terminal_profile('{61c54bbd-c2c6-5271-96e7-009a87ff44bf}'),
+    },
+  })
+)
 
 write(
   'delta/solarized-osaka.gitconfig',
@@ -86,15 +148,30 @@ write('yazi/theme.toml', '#', yazi)
 -- OpenCode V2 uses semantic tokens plus nine-step hue scales. Keep Osaka's
 -- own scales rather than interpolating new colors from the ANSI palette.
 local hue = {}
-for name, source in pairs({ red = 'red', orange = 'orange', yellow = 'yellow',
-  green = 'green', cyan = 'cyan', blue = 'blue', purple = 'violet' }) do
+for name, source in pairs({
+  red = 'red',
+  orange = 'orange',
+  yellow = 'yellow',
+  green = 'green',
+  cyan = 'cyan',
+  blue = 'blue',
+  purple = 'violet',
+}) do
   hue[name] = {}
-  for step = 1, 9 do hue[name][tostring(step * 100)] = colors[source .. step * 100] end
+  for step = 1, 9 do
+    hue[name][tostring(step * 100)] = colors[source .. step * 100]
+  end
 end
 hue.gray = {
-  ['100'] = colors.base3, ['200'] = colors.fg, ['300'] = colors.base00,
-  ['400'] = colors.base01, ['500'] = colors.blue700, ['600'] = colors.base02,
-  ['700'] = colors.base03, ['800'] = colors.base04, ['900'] = colors.base04,
+  ['100'] = colors.base3,
+  ['200'] = colors.fg,
+  ['300'] = colors.base00,
+  ['400'] = colors.base01,
+  ['500'] = colors.blue700,
+  ['600'] = colors.base02,
+  ['700'] = colors.base03,
+  ['800'] = colors.base04,
+  ['900'] = colors.base04,
 }
 hue.accent, hue.interactive, hue.neutral = '$hue.cyan', '$hue.blue', '$hue.gray'
 local feedback = function(color) return { base = color } end
@@ -103,31 +180,54 @@ local opencode = {
   base = {
     categorical = { 'accent', 'purple', 'green', 'blue', 'orange', 'red' },
     text = {
-      base = colors.fg, muted = colors.base01,
+      base = colors.fg,
+      muted = colors.base01,
       action = {
-        primary = { base = '$text.base', ['$disabled'] = '$text.muted',
-          ['$focused'] = colors.base3, ['$selected'] = colors.cyan },
+        primary = {
+          base = '$text.base',
+          ['$disabled'] = '$text.muted',
+          ['$focused'] = colors.base3,
+          ['$selected'] = colors.cyan,
+        },
         secondary = { base = '$text.muted', ['$hovered'] = '$text.base' },
         destructive = { base = colors.base04, ['$disabled'] = '$text.muted' },
       },
-      formfield = { base = '$text.base', ['$focused'] = colors.blue,
-        ['$disabled'] = '$text.muted', ['$selected'] = colors.blue },
-      feedback = { error = feedback(colors.red), warning = feedback(colors.yellow),
-        success = feedback(colors.green), info = feedback(colors.blue) },
+      formfield = {
+        base = '$text.base',
+        ['$focused'] = colors.blue,
+        ['$disabled'] = '$text.muted',
+        ['$selected'] = colors.blue,
+      },
+      feedback = {
+        error = feedback(colors.red),
+        warning = feedback(colors.yellow),
+        success = feedback(colors.green),
+        info = feedback(colors.blue),
+      },
     },
     background = {
       base = colors.bg,
       raised = { base = colors.base03, high = colors.base02, max = colors.blue900 },
       action = {
-        primary = { base = 'transparent', ['$hovered'] = colors.base02,
-          ['$focused'] = colors.blue700, ['$selected'] = 'transparent' },
-        secondary = { base = 'transparent' }, destructive = { base = colors.red },
+        primary = {
+          base = 'transparent',
+          ['$hovered'] = colors.base02,
+          ['$focused'] = colors.blue700,
+          ['$selected'] = 'transparent',
+        },
+        secondary = { base = 'transparent' },
+        destructive = { base = colors.red },
       },
       formfield = feedback('$background.base'),
-      feedback = { error = feedback('$background.base'), warning = feedback('$background.base'),
-        success = feedback('$background.base'), info = feedback('$background.base') },
+      feedback = {
+        error = feedback('$background.base'),
+        warning = feedback('$background.base'),
+        success = feedback('$background.base'),
+        info = feedback('$background.base'),
+      },
     },
-    border = feedback(colors.base02), scrollbar = feedback(colors.base01),
+    border = feedback(colors.base02),
+    scrollbar = feedback(colors.base01),
     diff = {
       text = { added = colors.green, removed = colors.red, context = colors.fg, hunkHeader = colors.blue },
       background = { added = colors.cyan900, removed = colors.red950, context = '$background.base' },
@@ -135,18 +235,38 @@ local opencode = {
       lineNumber = { text = colors.base01, background = { added = colors.cyan900, removed = colors.red950 } },
     },
     syntax = {
-      comment = colors.base01, keyword = colors.green, ['function'] = colors.blue,
-      variable = colors.fg, string = colors.cyan, number = colors.magenta,
-      type = colors.yellow, operator = colors.green, punctuation = colors.base00,
+      comment = colors.base01,
+      keyword = colors.green,
+      ['function'] = colors.blue,
+      variable = colors.fg,
+      string = colors.cyan,
+      number = colors.magenta,
+      type = colors.yellow,
+      operator = colors.green,
+      punctuation = colors.base00,
     },
     markdown = {
-      text = colors.fg, heading = colors.orange, link = colors.blue, linkText = colors.cyan,
-      code = colors.cyan, blockQuote = colors.base00, emphasis = colors.violet, strong = colors.orange,
-      horizontalRule = colors.base01, listItem = colors.green, listEnumeration = colors.magenta,
-      image = colors.blue, imageText = colors.cyan, codeBlock = colors.fg,
+      text = colors.fg,
+      heading = colors.orange,
+      link = colors.blue,
+      linkText = colors.cyan,
+      code = colors.cyan,
+      blockQuote = colors.base00,
+      emphasis = colors.violet,
+      strong = colors.orange,
+      horizontalRule = colors.base01,
+      listItem = colors.green,
+      listEnumeration = colors.magenta,
+      image = colors.blue,
+      imageText = colors.cyan,
+      codeBlock = colors.fg,
     },
-    ['@dialog'] = { background = { base = '$background.raised.base',
-      action = { primary = { ['$hovered'] = '$background.raised.high' } } } },
+    ['@dialog'] = {
+      background = {
+        base = '$background.raised.base',
+        action = { primary = { ['$hovered'] = '$background.raised.high' } },
+      },
+    },
   },
   dark = { hue = hue },
 }

@@ -9,10 +9,10 @@ Two ways to create a worktree, depending on whether you start from a shell or ag
 
 To open an existing worktree, use `ctrl+alt+w` in Rex. In Herdr, use `prefix+shift+o`, or `<Leader>gw` from nvim (`home/dot_config/nvim/lua/config/host.lua` focuses the existing workspace via `open_workspace_id` instead of opening a duplicate).
 
-Manual helpers in `home/dot_config/zsh/lazygit-functions.zsh` and `~/.local/bin`:
+Helpers:
 
-- `link-worktree-env` symlinks `.env.local` files from `~/frame`.
-- `link-worktree-zed` symlinks `~/frame/.zed/settings.json` into the worktree.
+- `link-worktree-env` (`home/dot_local/bin/executable_link-worktree-env`, the worktrunk `pre-start` hook) symlinks `.env.local` files from the main worktree.
+- `link-worktree-zed` (`home/dot_config/zsh/lazygit-functions.zsh`, run by hand) symlinks `~/frame/.zed/settings.json` into the worktree.
 
 Caveats:
 

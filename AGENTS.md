@@ -18,4 +18,4 @@ chezmoi manages this repo; read `README.md` "Daily use" before adding or moving 
 
 ## Checks
 
-After changing `home/dot_config/nvim/` or `scripts/`, run `sh scripts/test.sh`. Never commit a secret: the repo is public, and gitleaks runs in `.githooks/pre-commit` and CI. Writing or debugging a test or headless probe: read `scripts/README.md` first.
+After changing `home/dot_config/{nvim,lazygit,opencode,tableplus,ghostty}/` or `scripts/`, run `sh scripts/test.sh`. Test and formatting rules: `CODING_STANDARDS.md`. Never commit a secret: the repo is public, and gitleaks runs in `.githooks/pre-commit` and CI. Writing or debugging a test or headless probe: read `scripts/README.md` first.

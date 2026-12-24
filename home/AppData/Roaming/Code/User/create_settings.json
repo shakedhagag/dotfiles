@@ -470,10 +470,8 @@
       "before": ["<leader>", "g", "s"],
       "commands": ["workbench.view.scm"]
     },
-    {
-      "before": ["<leader>", "g", "g"],
-      "commands": [{"command": "workbench.action.tasks.runTask", "args": "LazyGit"}]
-    },
+    // <leader>gg is bound in keybindings.json to the `lazygit` terminal profile.
+    // A second mapping here runs as well and opens a duplicate prompt.
     {
       "before": ["<leader>", "g", "b"],
       "commands": ["git.blame.toggleEditorDecoration"]
@@ -584,6 +582,24 @@
     {
       "before": ["<leader>", "q", "a"],
       "commands": ["workbench.action.quit"]
+    },
+    // Hunks and diagnostics. keybindings.json chords on [ / ] never fire:
+    // the Vim extension consumes those keys before the chord completes.
+    {
+      "before": ["[", "h"],
+      "commands": ["editor.action.dirtydiff.previous"]
+    },
+    {
+      "before": ["]", "h"],
+      "commands": ["editor.action.dirtydiff.next"]
+    },
+    {
+      "before": ["[", "d"],
+      "commands": ["editor.action.marker.prev"]
+    },
+    {
+      "before": ["]", "d"],
+      "commands": ["editor.action.marker.next"]
     }
   ],
   // ──────────────────────────────────────────────────────────────────────────────────────

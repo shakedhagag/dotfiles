@@ -82,8 +82,8 @@ end, 'Show diagnostics or hover')
 -- slowly waits out 'timeoutlen'; `graq` (replace around quote) needs no pause.
 nmap('gra', '<Cmd>lua vim.lsp.buf.code_action()<CR>', 'Actions')
 
-vim.keymap.set({ 'n', 'v' }, '$', 'g_', { desc = 'End of line (last char)' })
-vim.keymap.set({ 'n', 'v' }, '^', '0', { desc = 'Start of line (column 0)' })
+vim.keymap.set({ 'n', 'x' }, '$', 'g_', { desc = 'End of line (last char)' })
+vim.keymap.set({ 'n', 'x' }, '^', '0', { desc = 'Start of line (column 0)' })
 
 -- In a CodeDiff tab either pane can be a git revision, which mini.diff never
 -- attaches to and would error on.
@@ -352,8 +352,8 @@ nmap_leader('lt', '<Cmd>lua vim.lsp.buf.type_definition()<CR>', 'Type definition
 xmap_leader('la', '<Cmd>lua vim.lsp.buf.code_action()<CR>', 'Actions')
 xmap_leader('lf', '<Cmd>lua require("conform").format()<CR>', 'Format selection')
 
--- Windows (Zed: `space m` ToggleZoom, `space m f` OpenModifiedFiles, `space =`
--- EqualizePanes, `space shift-m` Maximize)
+-- Windows (Zed: `space m` and `space M` ToggleZoom, `space m f`
+-- OpenModifiedFiles, `space =` ResetPaneSizes)
 nmap_leader('m', '<Cmd>lua MiniMisc.zoom()<CR>', 'Zoom toggle')
 nmap_leader('mf', function() Snacks.picker.git_status() end, 'Modified files')
 nmap_leader('=', '<Cmd>wincmd =<CR>', 'Equalize window sizes')
@@ -398,7 +398,6 @@ nmap_leader('ob', function() Config.toggle_transparency() end, 'Transparent back
 nmap_leader('oc', '<Cmd>TSContext toggle<CR>', 'Treesitter context')
 nmap_leader('or', '<Cmd>lua MiniMisc.resize_window()<CR>', 'Resize to default width')
 nmap_leader('ot', '<Cmd>lua MiniTrailspace.trim()<CR>', 'Trim trailspace')
-nmap_leader('oz', '<Cmd>lua MiniMisc.zoom()<CR>', 'Zoom toggle')
 
 -- s: session -----------------------------------------------------------------
 nmap_leader('sd', '<Cmd>lua MiniSessions.select("delete")<CR>', 'Delete')

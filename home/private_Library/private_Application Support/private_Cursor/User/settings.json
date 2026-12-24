@@ -31,10 +31,9 @@
     "lazygit": {
       "path": "/opt/homebrew/bin/lazygit",
       "overrideName": true,
-      "args": [
-        "--use-config-file",
-        "/Users/shakedhagag/.config/lazygit/config.yml,/Users/shakedhagag/Library/Application Support/Cursor/User/lazygit-cursor.yml",
-      ],
+      "env": {
+        "LG_CONFIG_FILE": "${env:HOME}/.config/lazygit/config.yml,${env:HOME}/.config/lazygit/cursor.yml",
+      },
     },
   },
   "terminal.integrated.env.osx": {
@@ -503,7 +502,7 @@
       "before": ["<leader>", "g", "s"],
       "commands": ["workbench.view.scm"],
     },
-    // <leader>gg is bound in keybindings.json to the LazyGit user task.
+    // <leader>gg is bound in keybindings.json to the `lazygit` terminal profile.
     // A second mapping here runs as well and opens a duplicate prompt.
     {
       "before": ["<leader>", "g", "b"],

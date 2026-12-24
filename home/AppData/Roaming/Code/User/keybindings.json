@@ -282,16 +282,6 @@
 		"command": "workbench.action.moveEditorToNextGroup",
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
 	},
-	{
-		"key": "[ d",
-		"command": "editor.action.marker.prevInFiles",
-		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
-	},
-	{
-		"key": "] d",
-		"command": "editor.action.marker.nextInFiles",
-		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
-	},
 	// mac: Hyper+- (ctrl+shift+alt+cmd+-)
 	{
 		"key": "ctrl+shift+alt+-",
@@ -1137,16 +1127,6 @@
 		"key": "space g shift+l",
 		"command": "timeline.focus",
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
-	},
-	{
-		"key": "] h",
-		"command": "workbench.action.editor.nextChange",
-		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
-	},
-	{
-		"key": "[ h",
-		"command": "workbench.action.editor.previousChange",
-		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
 	},
 	// mac: Hyper+p. Next hunk (Zed GoToHunk).
 	{

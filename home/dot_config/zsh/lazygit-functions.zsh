@@ -23,7 +23,7 @@ function link-worktree-zed() {
   print "Linked $target_settings -> $source_settings"
 }
 
-# The `pn` alias from ~/.zshrc, for lazygit's prompt.
+# A function, not an alias, so lazygit's prompt has it too.
 function pn() {
   pnpm "$@"
 }

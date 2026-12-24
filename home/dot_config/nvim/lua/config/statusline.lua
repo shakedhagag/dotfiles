@@ -1,5 +1,4 @@
 local M = {}
-local disabled = { dashboard = true, alpha = true, ministarter = true, snacks_dashboard = true }
 
 -- Literal paths, branch names and terminal titles must not become status items.
 local escape = function(text) return (text:gsub('%%', '%%%%')) end
@@ -106,7 +105,7 @@ local mode_and_branch = function(mode, mode_hl)
 end
 
 M.active = function()
-  if disabled[vim.bo.filetype] then return '' end
+  if vim.bo.filetype == 'ministarter' then return '' end
   local mode, mode_hl = MiniStatusline.section_mode({ trunc_width = 100 })
   return MiniStatusline.combine_groups({
     mode_and_branch(mode, mode_hl),

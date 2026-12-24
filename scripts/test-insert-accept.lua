@@ -135,14 +135,48 @@ local ok, err = xpcall(function()
   assert(notified:find('Reverted the next edit suggestion', 1, true), 'revert not announced: ' .. notified)
   print('A suggestion that breaks the syntax is reverted: OK')
 
-  reset()
-  suggest({ 'if true then', 'print(2)', 'end' })
-  assert(
-    vim.wait(5000, function() return vim.api.nvim_buf_get_lines(nes_buf, 1, 2, false)[1]:match('^%s+print%(2%)$') end),
-    'suggestion not formatted:\n' .. text()
-  )
-  vim.cmd('silent undo')
-  assert(text() == table.concat(original, '\n'), 'one undo should revert suggestion and formatting:\n' .. text())
+  -- Typed keys in a child: an undo block only closes while Neovim waits for
+  -- input, so an in-process run joins the two edits with or without `undojoin`.
+  local child = vim.fn.jobstart({ vim.v.progpath, '--embed', '--headless', '-n', '-i', 'NONE' }, { rpc = true })
+  local exec = function(code, ...) return vim.rpcrequest(child, 'nvim_exec_lua', code, { ... }) end
+  local child_ok, child_err = pcall(function()
+    exec(
+      [[
+        local file, original = ...
+        assert(vim.wait(5000, function() return Config.later_pending == 0 end), 'Deferred config did not finish')
+        vim.cmd.edit(vim.fn.fnameescape(file))
+        local buf = vim.api.nvim_get_current_buf()
+        vim.api.nvim_buf_set_lines(buf, 0, -1, false, original)
+        vim.cmd('let &undolevels = &undolevels')
+        require('sidekick').nes_jump_or_apply = function()
+          vim.schedule(function()
+            vim.api.nvim_buf_set_lines(buf, 0, -1, false, { 'if true then', 'print(2)', 'end' })
+            vim.schedule(function()
+              vim.api.nvim_exec_autocmds('User', { pattern = 'SidekickNesDone', data = { buffer = buf } })
+            end)
+          end)
+          return true
+        end
+      ]],
+      dir .. '/nes-undo.lua',
+      original
+    )
+    local child_text = function() return table.concat(exec('return vim.api.nvim_buf_get_lines(0, 0, -1, false)'), '\n') end
+    vim.rpcrequest(child, 'nvim_input', '<Tab>')
+    assert(
+      vim.wait(5000, function() return child_text():match('\n%s+print%(2%)\n') end),
+      'suggestion not formatted:\n' .. child_text()
+    )
+    local seq = exec('return vim.fn.undotree().seq_cur')
+    vim.rpcrequest(child, 'nvim_input', 'u')
+    assert(vim.wait(2000, function() return exec('return vim.fn.undotree().seq_cur') ~= seq end), 'undo did not run')
+    assert(
+      child_text() == table.concat(original, '\n'),
+      'one undo should revert suggestion and formatting:\n' .. child_text()
+    )
+  end)
+  pcall(vim.fn.jobstop, child)
+  assert(child_ok, child_err)
   print('An accepted suggestion is formatted in the same undo step: OK')
 
   sidekick.nes_jump_or_apply = jump_or_apply

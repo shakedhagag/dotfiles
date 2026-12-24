@@ -89,10 +89,8 @@ local ok, err = xpcall(function()
   vim.o.columns = 200
   vim.api.nvim_buf_set_name(buf, '')
   assert(render():find('[No Name]', 1, true), 'Unnamed buffer is missing')
-  for _, ft in ipairs({ 'dashboard', 'alpha', 'ministarter', 'snacks_dashboard' }) do
-    vim.bo.filetype = ft
-    assert(status.active() == '', 'Dashboard statusline should be empty: ' .. ft)
-  end
+  vim.bo.filetype = 'ministarter'
+  assert(status.active() == '', 'Start screen statusline should be empty')
   vim.bo.filetype = ''
 
   set_name('octo://owner/repo/review/123/SomeFile.ts')
@@ -103,7 +101,6 @@ local ok, err = xpcall(function()
   check_left_colors()
   assert(vim.api.nvim_get_hl(0, { name = 'ConfigStatuslineFilename' }).bold, 'Theme reload lost filename styling')
   assert(vim.o.laststatus == 3, 'Global statusline was changed')
-  assert(not package.loaded.lualine, 'Lualine should not be loaded')
 end, debug.traceback)
 if not ok then
   vim.api.nvim_err_writeln(err)

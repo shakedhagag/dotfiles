@@ -81,6 +81,7 @@
 ---@field zoom_block rex.SessionMethod `{ block_id, window_id?, zoom? }`
 ---@field resize_pane rex.SessionMethod `{ before_block_id, after_block_id, direction, ratio }`
 ---@field resize_layer rex.SessionMethod
+---@field set_layer_state rex.SessionMethod `{ layer_id, state, focus? }`
 ---@field raise_layer rex.SessionMethod
 ---@field lower_layer rex.SessionMethod
 ---@field move_window rex.SessionMethod

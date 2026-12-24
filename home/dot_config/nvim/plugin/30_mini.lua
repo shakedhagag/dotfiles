@@ -231,8 +231,8 @@ later(function()
     markdown_inline = { 'markdown.json' },
   }
 
-  -- `$TM_FILENAME_BASE_PASCAL` in our snippets: `UserProfileCard` in
-  -- 'user-profile-card.tsx'.
+  -- `$TM_FILENAME_BASE_PASCAL` and `$TM_FILENAME_BASE_CAMEL` in our snippets:
+  -- `UserProfileCard` and `userProfileCard` in 'user-profile-card.tsx'.
   local to_pascal_case = function(name)
     local parts = vim.split(name, '[-_ ]+', { trimempty = true })
     if #parts == 0 then return name end
@@ -242,7 +242,9 @@ later(function()
     return table.concat(parts)
   end
   local insert_with_lookup = function(snippet)
-    local lookup = { TM_FILENAME_BASE_PASCAL = to_pascal_case(vim.fn.expand('%:t:r')) }
+    local pascal = to_pascal_case(vim.fn.expand('%:t:r'))
+    local lookup =
+      { TM_FILENAME_BASE_PASCAL = pascal, TM_FILENAME_BASE_CAMEL = pascal:sub(1, 1):lower() .. pascal:sub(2) }
     return MiniSnippets.default_insert(snippet, { lookup = lookup })
   end
 

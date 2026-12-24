@@ -1,6 +1,6 @@
 # LazyGit return contract
 
-Four doors into the same tool. Each door owns its lifecycle; the shared
+Several doors into the same tool. Each door owns its lifecycle; the shared
 contract is: **opening LazyGit must return you to your editor state**
 (open file under cursor, restore cwd).
 
@@ -10,9 +10,11 @@ contract is: **opening LazyGit must return you to your editor state**
 | shell | `lg()` in `home/dot_zshrc` | chdir-on-exit via `$LAZYGIT_NEW_DIR_FILE` |
 | Herdr popup | `prefix+alt+g` | popup sizing in `home/dot_config/herdr/config.toml` |
 | Zed task | `space g g` | Zed task reveal; `home/dot_config/lazygit/zed.yml` |
+| VS Code, Cursor | `space g g` opens the `lazygit` terminal profile in an editor tab | `home/dot_config/lazygit/{vscode,cursor}.yml`: `e` opens the file in that window |
+| Rex float | `ctrl+alt+g` (`home/dot_config/rex/init.lua`) | the float closes on quit |
 
-The tool itself (`home/dot_config/lazygit/config.yml`: Claude commit/PR custom
-commands, branch-type prompts, delta renderers) is shared by all four doors.
+The tool itself (`home/dot_config/lazygit/config.yml`: the PR custom
+command, branch-type prompts, delta renderers) is shared by every door.
 Change the contract (what "return" means) once, here; change a door's
 mechanics in its own file. Do not unify the doors — each context's access is
 the value.

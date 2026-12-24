@@ -68,7 +68,8 @@ local function split_visual_maps()
   return vim.tbl_filter(function(lhs) return vim.tbl_count(sources[lhs]) > 1 end, vim.tbl_keys(sources))
 end
 
---- `<Leader>` groups with a mapping behind them but no clue in 'mini.clue'.
+--- `<Leader>` groups without a clue in 'mini.clue': a letter with a mapping
+--- behind it, or two letters with several.
 local function groups_without_clue()
   local clues = {}
   for _, c in ipairs(Config.leader_group_clues or {}) do
@@ -76,15 +77,20 @@ local function groups_without_clue()
   end
   local missing = {}
   for _, mode in ipairs({ 'n', 'x' }) do
-    local mapped, groups = {}, {}
+    local mapped, behind = {}, {}
     for _, m in ipairs(vim.api.nvim_get_keymap(mode)) do
       local lhs = norm_lhs(m.lhs)
       mapped[lhs] = true
-      local letter, rest = lhs:match('^<Space>(%a)(.+)$')
-      if letter and rest:find('%w') then groups['<Space>' .. letter] = true end
+      for _, letters in ipairs({ '%a', '%a%a' }) do
+        local group, rest = lhs:match('^(<Space>' .. letters .. ')(.+)$')
+        if group and rest:find('%w') then behind[group] = (behind[group] or 0) + 1 end
+      end
     end
-    for group in pairs(groups) do
-      if not clues[mode .. ' ' .. group] and not mapped[group] then table.insert(missing, mode .. ' ' .. group) end
+    for group, count in pairs(behind) do
+      local nested = #group > #'<Space>a'
+      if not clues[mode .. ' ' .. group] and not mapped[group] and (count > 1 or not nested) then
+        table.insert(missing, mode .. ' ' .. group)
+      end
     end
   end
   return missing

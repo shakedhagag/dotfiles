@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run the regression suite: every scripts/test-*.lua, test-lazygit-create-pr.py,
-# then smoke.sh. Exits non-zero if anything fails.
+# smoke.sh, then the stylua format check. Exits non-zero if anything fails or a filter matches no test.
 #
 #   sh scripts/test.sh                  # everything (~10 s)
 #   sh scripts/test.sh host theme       # only test-host.lua and test-theme.lua
@@ -20,9 +20,11 @@ export TMPDIR
 limit() { if command -v timeout >/dev/null; then timeout 120 "$@"; else "$@"; fi; }
 
 failed=0
+ran=0
 run() {
   name=$1
   shift
+  ran=$((ran + 1))
   if out=$(limit "$@" 2>&1); then
     echo "ok    $name"
   else
@@ -57,5 +59,14 @@ fi
 if selected smoke; then
   run smoke sh scripts/smoke.sh
 fi
+# Mason installs stylua outside PATH.
+stylua=$(command -v stylua || echo "$HOME/.local/share/nvim/mason/bin/stylua")
+if selected stylua && [ -x "$stylua" ]; then
+  run stylua "$stylua" --check scripts home/dot_config/nvim
+fi
 
+if [ "$ran" -eq 0 ]; then
+  echo "no test matches: $filter" >&2
+  exit 1
+fi
 exit $failed

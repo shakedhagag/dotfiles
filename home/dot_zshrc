@@ -75,7 +75,6 @@ zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 # fzf-tab replaces the menu
 zstyle ':completion:*' menu no
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -la --icons=always --group-directories-first $realpath'
-zstyle ':fzf-tab:complete:__zoxide_z:*' fzf-preview 'eza -la --icons=always --group-directories-first $realpath'
 
 export CARAPACE_BRIDGES='zsh,fish,bash,inshellisense'
 zstyle ':completion:*' format $'\e[2;37mCompleting %d\e[m'
@@ -122,11 +121,9 @@ bindkey '^[[F' end-of-line        # Cmd + Right
 alias vim='nvim'
 alias oc='opencode'
 alias c='clear'
-alias pn='pnpm'
 alias reload-zsh="source ~/.zshrc"
 
 alias zf='nvim $(fzf -m --preview="bat --color=always {}")'
-alias z='zoxide'
 alias ls="eza -G -a --icons=always --group-directories-first --git-ignore"
 alias ltree="eza --tree --level=2  --icons --git"
 
@@ -201,7 +198,9 @@ function bup() {
 # oxfmt + oxlint on the files changed vs HEAD plus untracked ones, from the repo
 # root so paths match pnpm's workspace root.
 function check-changed() (
-  cd "$(git rev-parse --show-toplevel)" || return
+  local root
+  root=$(git rev-parse --show-toplevel) || return
+  cd "$root" || return
   files=(${(f)"$({ git diff --name-only --diff-filter=d HEAD; git ls-files -o --exclude-standard; } | sort -u)"})
   if (( ! $#files )); then
     echo "check-changed: nothing changed"
@@ -272,8 +271,9 @@ fi
 
 [[ -s "$HOME/.bun/_bun" ]] && source "$HOME/.bun/_bun"
 
-# `pi` is installed only in this fnm node version.
-path=("$HOME/.local/share/fnm/node-versions/v24.12.0/installation/bin" $path)
+# `pi` is installed only in this fnm node version. An alias, not a `path`
+# entry: that directory also holds `node` and `npm`.
+alias pi="$HOME/.local/share/fnm/node-versions/v24.12.0/installation/bin/pi"
 
 [[ -f "$HOME/.vite-plus/env" ]] && source "$HOME/.vite-plus/env"
 

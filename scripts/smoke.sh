@@ -13,14 +13,17 @@ for host in plain herdr rex herdr-in-rex; do
     rex)          herdr_env=0 rex_block=block:smoke ;;
     herdr-in-rex) herdr_env=1 rex_block=block:smoke ;;
   esac
-  out=$(HERDR_ENV="$herdr_env" HERDR_PANE_ID= REX_BLOCK="$rex_block" nvim --headless \
+  out=$(HERDR_ENV="$herdr_env" HERDR_PANE_ID= REX_BLOCK="$rex_block" nvim --headless -n -i NONE \
     --cmd "cd /tmp" \
     --cmd "lua dofile('$REPO/scripts/smoke-keymaps.lua')" \
     -c "lua SmokeVerify()" \
     -c "qa" 2>&1)
   echo "[$host] $out"
 
-  if echo "$out" | grep -qE "E[0-9]{3,4}|Error|DUPLICATE|FAIL|Traceback"; then
+  # The failure words alone pass when nvim never ran, so require the line
+  # SmokeVerify prints on success too.
+  if echo "$out" | grep -qE "E[0-9]{3,4}|Error|DUPLICATE|FAIL|Traceback" ||
+    ! echo "$out" | grep -q "keymaps: no duplicates"; then
     echo "SMOKE FAIL ($host)"
     exit 1
   fi

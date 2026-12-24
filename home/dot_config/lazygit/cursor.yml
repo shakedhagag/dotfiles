@@ -1,0 +1,12 @@
+os:
+  # Layered on config.yml by Cursor's `lazygit` terminal profile. The nvim-remote
+  # preset suspends lazygit when $NVIM is unset, so stay in the foreground.
+  editInTerminal: false
+  promptToReturnFromSubprocess: false
+  # lazygit shell-quotes {{filename}} itself, and plain `edit` replaces only
+  # {{filename}}: extra quotes or a :{{line}} suffix there make `cursor --goto`
+  # look up a path that does not exist.
+  edit: "/usr/local/bin/cursor --reuse-window -- {{filename}}"
+  editAtLine: "/usr/local/bin/cursor --reuse-window --goto -- {{filename}}:{{line}}"
+  editAtLineAndWait: "/usr/local/bin/cursor --reuse-window --goto -- {{filename}}:{{line}}"
+  open: "/usr/local/bin/cursor --reuse-window -- {{filename}}"

@@ -36,6 +36,22 @@ links.location = function(text, column)
   end
 end
 
+-- Drops trailing punctuation, and a closing bracket the URL never opened.
+local trim_url = function(url)
+  local openers = { [')'] = '%(', [']'] = '%[' }
+  while true do
+    local last = url:sub(-1)
+    if openers[last] then
+      local _, opens = url:gsub(openers[last], '')
+      local _, closes = url:gsub('%' .. last, '')
+      if closes <= opens then return url end
+    elseif not last:find('[,.;:]') then
+      return url
+    end
+    url = url:sub(1, -2)
+  end
+end
+
 -- Checked before `links.location`, which reads `//localhost:3000` as a path
 -- with a line number. `file://` is left to it, so stack frames like
 -- `at f (file:///app/x.js:10:5)` open in the editor.
@@ -43,7 +59,7 @@ links.url = function(text, column)
   for first, url, last in text:gmatch('()(%a[%w+.-]*://[^%s"\'`<>|]+)()') do
     if first <= column and column < last then
       if url:lower():find('^file://') then return nil end
-      return (url:gsub('[,.;:)%]]+$', ''))
+      return trim_url(url)
     end
   end
 end
@@ -72,7 +88,7 @@ local open_file = function(source, path, location)
     -- Keep a lone terminal below the editor, never turn the dock into a side pane.
     vim.cmd('topleft new')
   end
-  local ok, err = pcall(vim.cmd.edit, { args = { path } })
+  local ok, err = pcall(vim.cmd.edit, { args = { vim.fn.fnameescape(path) } })
   if not ok then return vim.notify(tostring(err), vim.log.levels.WARN) end
   local line = math.max(1, math.min(location.line, vim.api.nvim_buf_line_count(0)))
   vim.api.nvim_win_set_cursor(0, { line, math.max(0, math.min(location.col - 1, #line_at(0, line))) })

@@ -1,6 +1,9 @@
 # macOS noise
 .DS_Store
 
+# Local issue tracker (docs/agents/issue-tracker.md): this repo is public.
+.scratch/
+
 # chezmoi links individual files, so runtime state (logs, sockets, sessions,
 # approvals, editor backups) stays in $HOME and never lands here.
 

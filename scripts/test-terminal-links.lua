@@ -23,6 +23,8 @@ local ok, err = xpcall(function()
     'frontend/packages/ui/src/shared.tsx',
     'frontend/packages/ui/src/unique.tsx',
     'frontend/apps/web/src/(group)/[id].tsx',
+    'frontend/apps/web/src/(group)/i.tsx',
+    'frontend/apps/web/100%.txt',
   }) do
     vim.fn.mkdir(vim.fs.dirname(root .. '/' .. path), 'p')
     vim.fn.writefile(vim.fn['repeat']({ 'const example = true;' }, 10), root .. '/' .. path)
@@ -76,6 +78,16 @@ local ok, err = xpcall(function()
     -- Web URLs go to the browser; file:// stack frames open in the editor.
     local url = Config.TerminalLinks.url
     assert(url('dev server at http://localhost:3000/.', 20) == 'http://localhost:3000/')
+    for _, case in ipairs({
+      { 'see https://en.wikipedia.org/wiki/Lua_(programming_language) for more', 'https://en.wikipedia.org/wiki/Lua_(programming_language)' },
+      { '(see https://example.com/a).', 'https://example.com/a' },
+      { '[docs](https://example.com/x_(y))', 'https://example.com/x_(y)' },
+      { 'list: [https://example.com/a[1] ]', 'https://example.com/a[1]' },
+      { 'list: [https://example.com/b]', 'https://example.com/b' },
+    }) do
+      local got = url(case[1], assert(case[1]:find('https', 1, true)) + 2)
+      assert(got == case[2], ('%s: got %s'):format(case[1], got))
+    end
     local frame = 'at main (file:///tmp/app/x.js:10:5)'
     assert(url(frame, 15) == nil, 'file:// frame went to the browser')
     local loc = assert(parse(frame, 15))
@@ -128,6 +140,19 @@ local ok, err = xpcall(function()
   vim.rpcrequest(child, 'nvim_input', 'gf')
   wait("return vim.api.nvim_get_current_win() == editor", 'Terminal gf did not open the file')
   print('Keyboard gf fallback: OK')
+
+  -- `:edit` would read `[id]` as a wildcard (matching `i.tsx`) and `%` as the current file.
+  exec("vim.api.nvim_chan_send(job, 'src/(group)/[id].tsx:2:1\\n100%.txt:1:1\\n')")
+  wait("return row_of('100%.txt') ~= nil", 'Special-character paths missing')
+  for _, name in ipairs({ 'src/(group)/[id].tsx', '100%.txt' }) do
+    local opened = exec([[
+      local name = ...
+      Config.TerminalLinks.open(terminal, row_of(name), 3)
+      return vim.api.nvim_buf_get_name(0)
+    ]], name)
+    assert(vim.endswith(opened, '/frontend/apps/web/' .. name), name .. ' opened ' .. opened)
+  end
+  print('Wildcard and % characters in a clicked path: OK')
 
   -- OSC 7 changes relative-path resolution without changing editor cwd.
   exec([[

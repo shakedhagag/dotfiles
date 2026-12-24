@@ -30,6 +30,8 @@ AppData
 .config/herdr
 # `wt` collides with Windows Terminal's launcher
 .config/worktrunk
+# The worktree helpers are shell scripts
+.local/bin
 # The POSIX run scripts; PowerShell twins live next to them
 bat-cache.sh
 install-packages.sh

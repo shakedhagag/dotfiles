@@ -2,7 +2,8 @@
 
 `sh scripts/test.sh` runs them all (~10 s); `sh scripts/test.sh host theme`
 runs `test-host.lua` and `test-theme.lua`. The pre-commit hook in `.githooks/`
-runs it when a commit touches `home/dot_config/nvim/` or `scripts/` (enable per clone with
+runs it when a commit touches `scripts/` or a config directory the suite covers
+(`nvim`, `lazygit`, `opencode`, `tableplus`, `ghostty`; enable per clone with
 `git config core.hooksPath .githooks`). `test-rex-worktrees.sh` needs a live
 Rex server and runs by hand.
 

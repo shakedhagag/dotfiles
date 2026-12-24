@@ -14,9 +14,7 @@ return {
         -- Set at runtime by 'init.lua', 'mini.nvim' and 'snacks.nvim'.
         globals = {
           'Config',
-          'MiniAi',
           'MiniBufremove',
-          'MiniClue',
           'MiniCompletion',
           'MiniDiff',
           'MiniExtra',
@@ -29,7 +27,6 @@ return {
           'MiniPick',
           'MiniSessions',
           'MiniSnippets',
-          'MiniStarter',
           'MiniStatusline',
           'MiniTrailspace',
           'MiniVisits',

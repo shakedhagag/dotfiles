@@ -66,10 +66,10 @@ In regular Snacks pickers, Enter confirms, Escape cancels, and `Ctrl-n` /
 as Git diff/status does. `Ctrl-q` sends selected items, or all filtered results
 when none are selected, to quickfix.
 
-Custom worktree, agent, terminal-tab and Grug-Far path pickers still use MiniPick.
-Their existing controls are unchanged. `Space fr` resumes Snacks pickers, not
-those custom Mini pickers. Optional MiniExtra sources remain available via
-`:Pick`.
+The terminal-tab and Grug-Far path pickers still use MiniPick. Their existing
+controls are unchanged. `Space fr` resumes Snacks pickers, not those two Mini
+pickers. The worktree and agent pickers go through `vim.ui.select`, which Snacks
+provides. Optional MiniExtra sources remain available via `:Pick`.
 
 ## Other UI Shortcuts Added Alongside the Migration
 

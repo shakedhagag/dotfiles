@@ -131,11 +131,11 @@
     "description": "useDebugValue Hook"
   },
   "useContext": {
-    "prefix": "useContext",
+    "prefix": "use",
     "body": [
-      "useContext(${1:Context});"
+      "use(${1:Context});"
     ],
-    "description": "useContext Hook"
+    "description": "use Hook"
   },
   "useReducer": {
     "prefix": "useReducer",

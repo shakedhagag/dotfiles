@@ -15,7 +15,7 @@ Words after the PR narrow the review, for example `review-pr 4718 only frontend`
 
 The `/changes/<from>..<to>` form reviews only the author's commits in that range, plus the conflict resolutions in its merges, and reports which of your earlier comments they address. Use it after the author pushes fixes for your review.
 
-`scripts/review-pr`, linked into `~/.local/bin`:
+`scripts/review-pr`, linked into `~/.local/bin` by `home/dot_local/bin/symlink_review-pr.tmpl`:
 
 1. Prunes `~/worktrees/frame/pr-*` worktrees whose PR is merged or closed when the checkout is clean and pushed. `review-pr --prune` runs only this step.
 2. Stops if you already have a pending review on the PR. GitHub allows one per user per PR.

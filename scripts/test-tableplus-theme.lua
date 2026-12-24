@@ -1,6 +1,7 @@
 -- Run: nvim --headless -u NONE -l scripts/test-tableplus-theme.lua
 local root = 'home/dot_config/'
-local theme = vim.json.decode(table.concat(vim.fn.readfile(root .. 'tableplus/themes/solarized-osaka-vivid.json'), '\n'))
+local theme =
+  vim.json.decode(table.concat(vim.fn.readfile(root .. 'tableplus/themes/solarized-osaka-vivid.json'), '\n'))
 local ghostty = table.concat(vim.fn.readfile(root .. 'ghostty/themes/solarized-osaka-vivid'), '\n')
 assert(theme.name == 'Solarized Osaka Vivid' and theme.base == 'dark', 'Use a named dark TablePlus theme')
 assert(theme.version == '1.0.0' and type(theme.author.name) == 'string', 'Missing theme metadata')
@@ -31,7 +32,10 @@ end
 assert(vim.tbl_count(theme.colors) == count, 'Unexpected TablePlus color keys')
 assert(theme.colors.AppContentBackground == ghostty:match('\nbackground = (#%x+)'), 'Background differs from Ghostty')
 assert(theme.colors.EditorText == ghostty:match('\nforeground = (#%x+)'), 'Foreground differs from Ghostty')
-assert(theme.colors.EditorSelectionBackground == ghostty:match('\nselection%-background = (#%x+)'), 'Selection differs from Ghostty')
+assert(
+  theme.colors.EditorSelectionBackground == ghostty:match('\nselection%-background = (#%x+)'),
+  'Selection differs from Ghostty'
+)
 local function ansi(n) return ghostty:match('\npalette = ' .. n .. '=(#%x+)') end
 assert(theme.colors.EditorKeywordText == ansi(2), 'SQL keywords should use Osaka green')
 assert(theme.colors.EditorFunctionText == ansi(4), 'SQL functions should use Osaka blue')

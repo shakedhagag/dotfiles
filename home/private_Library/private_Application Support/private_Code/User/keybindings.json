@@ -263,16 +263,6 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
 	},
 	{
-		"key": "[ d",
-		"command": "editor.action.marker.prevInFiles",
-		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
-	},
-	{
-		"key": "] d",
-		"command": "editor.action.marker.nextInFiles",
-		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
-	},
-	{
 		"key": "ctrl+shift+alt+meta+-",
 		"command": "workbench.action.toggleEditorWidths",
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
@@ -1099,16 +1089,6 @@
 		"key": "space g shift+l",
 		"command": "timeline.focus",
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
-	},
-	{
-		"key": "] h",
-		"command": "workbench.action.editor.nextChange",
-		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
-	},
-	{
-		"key": "[ h",
-		"command": "workbench.action.editor.previousChange",
-		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
 	},
 	// Hyper+p next hunk (Zed GoToHunk). Chromium sometimes drops Shift on Hyper chords, so both forms.
 	{

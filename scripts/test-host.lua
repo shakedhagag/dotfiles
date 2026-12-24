@@ -133,6 +133,12 @@ local ok, err = xpcall(function()
     assert(argv_of(1) == 'do resize -b block:test-nvim --json direction=right rex=true', argv_of(1))
   ]])
 
+  run('Hyper+9 with no nvim split resizes the Herdr pane', NESTED, [[
+    Config.Splits.resize('l')
+    assert(#calls == 1 and calls[1].bin == 'herdr', 'expected one herdr call')
+    assert(argv_of(1) == 'pane resize --direction right --pane p-nvim', argv_of(1))
+  ]])
+
   run('Hyper+9 with an nvim split resizes nvim, not Rex', IN_REX, [[
     vim.cmd('vsplit')
     local before = vim.fn.winwidth(0)

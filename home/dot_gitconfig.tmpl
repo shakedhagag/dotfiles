@@ -24,7 +24,7 @@
 [fetch]
 	prune = true
 [alias]
-	fix-refs = !cd \"$(git rev-parse --show-toplevel)\" && rm -rf .git/refs/remotes/origin && mkdir -p .git/refs/remotes/origin && grep -v \" refs/remotes/origin/\" .git/packed-refs > .git/packed-refs.tmp && mv .git/packed-refs.tmp .git/packed-refs && git fetch origin
+	fix-refs = !d=\"$(git rev-parse --git-common-dir)\" && rm -rf \"$d/refs/remotes/origin\" && mkdir -p \"$d/refs/remotes/origin\" && grep -v \" refs/remotes/origin/\" \"$d/packed-refs\" > \"$d/packed-refs.tmp\" && mv \"$d/packed-refs.tmp\" \"$d/packed-refs\" && git fetch origin
 [filter "lfs"]
 	clean = git-lfs clean -- %f
 	smudge = git-lfs smudge -- %f

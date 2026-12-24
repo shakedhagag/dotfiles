@@ -120,6 +120,11 @@ herdr.focus = function(direction)
   if pane then M.runner(herdr_cmd({ 'pane', 'focus', '--direction', direction, '--pane', pane })) end
 end
 
+herdr.resize = function(direction)
+  local pane = env('HERDR_PANE_ID')
+  if pane then M.runner(herdr_cmd({ 'pane', 'resize', '--direction', direction, '--pane', pane })) end
+end
+
 -- Excludes agents in other workspaces and `opencode`: the assistant chatting in
 -- a pane next to this Neovim, never a hand-off target.
 herdr.agents = function()
@@ -206,7 +211,7 @@ end
 ---@param direction 'left'|'right'|'up'|'down'
 M.resize = function(direction)
   local host = current()
-  if host and host.resize then host.resize(direction) end
+  if host then host.resize(direction) end
 end
 
 M.has_agents = function()

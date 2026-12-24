@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+main_worktree="$(git worktree list --porcelain | awk '/^worktree / { print substr($0, 10); exit }')"
+current_worktree="$(git rev-parse --show-toplevel)"
+
+if [[ -z "${main_worktree}" ]]; then
+  echo "Could not determine main worktree path" >&2
+  exit 1
+fi
+
+if [[ "${main_worktree}" == "${current_worktree}" ]]; then
+  echo "Already in main worktree; nothing to link"
+  exit 0
+fi
+
+env_paths=(
+  frontend/apps/app/.env.local
+  frontend/apps/web/.env.local
+  frontend/apps/docs/.env.local
+  frontend/apps/partners/.env.local
+  frontend/packages/auth/.env.local
+  frontend/apps/ds/.env.local
+)
+
+linked=0
+
+for relative_path in "${env_paths[@]}"; do
+  source_path="${main_worktree}/${relative_path}"
+  target_path="${current_worktree}/${relative_path}"
+
+  if [[ ! -f "${source_path}" ]]; then
+    continue
+  fi
+
+  if [[ -e "${target_path}" ]]; then
+    if [[ -L "${target_path}" ]] && [[ "$(readlink "${target_path}")" == "${source_path}" ]]; then
+      continue
+    fi
+
+    echo "Keeping existing ${relative_path} (not overwriting)" >&2
+    continue
+  fi
+
+  mkdir -p "$(dirname "${target_path}")"
+  ln -s "${source_path}" "${target_path}"
+  echo "Linked ${relative_path}"
+  linked=$((linked + 1))
+done
+
+if [[ "${linked}" -eq 0 ]]; then
+  echo "No missing env files to link"
+else
+  echo "Linked ${linked} env file(s)"
+fi

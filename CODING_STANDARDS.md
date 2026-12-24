@@ -1,7 +1,8 @@
 # Coding standards
 
-Read during review. Formatting (`.stylua.toml`) and the regression suite
-(`scripts/test.sh`, run by the pre-commit hook) are enforced by tools, not here.
+Read during review. Formatting (`.stylua.toml`, checked by `stylua --check` in
+`scripts/test.sh`) and the regression suite (`scripts/test.sh`, run by the
+pre-commit hook) are enforced by tools, not here.
 
 ## Tests (`scripts/`)
 

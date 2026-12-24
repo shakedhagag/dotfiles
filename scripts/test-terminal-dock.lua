@@ -234,6 +234,32 @@ local ok, err = xpcall(function()
     assert(vim.fn.jobwait({ jobs[2] }, 0)[1] == -1, 'Closing one tab stopped the other job')
   ]])
 
+  run('An earlier terminal exiting keeps the active tab', [[
+    local buffers = {}
+    for i = 1, 3 do
+      Config.Terminal.new()
+      buffers[i] = vim.api.nvim_get_current_buf()
+    end
+    local first, second = buffers[1], buffers[2]
+    Config.Terminal.select(2)
+    vim.fn.jobstop(vim.b[first].terminal_job_id)
+    assert(vim.wait(1000, function() return not vim.api.nvim_buf_is_valid(first) end))
+    assert(vim.api.nvim_get_current_buf() == second, 'Dock switched away from the active terminal')
+  ]])
+
+  run('An earlier terminal wiped before its tab is removed keeps the active tab', [[
+    local buffers = {}
+    for i = 1, 3 do
+      Config.Terminal.new()
+      buffers[i] = vim.api.nvim_get_current_buf()
+    end
+    Config.Terminal.select(2)
+    vim.api.nvim_buf_delete(buffers[1], { force = true })
+    Config.Terminal.hide()
+    Config.Terminal.open()
+    assert(vim.api.nvim_get_current_buf() == buffers[2], 'Reopened dock shows another terminal')
+  ]])
+
   run('Create a terminal session fixture', [[
     Config.Terminal.new()
     vim.cmd('mksession! dock-session.vim')

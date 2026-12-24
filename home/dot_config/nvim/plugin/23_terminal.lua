@@ -19,15 +19,17 @@ local is_valid_win = function(win) return win ~= nil and vim.api.nvim_win_is_val
 
 local is_float = function(win) return vim.api.nvim_win_get_config(win).relative ~= '' end
 
-local prune_items = function()
-  state.items = vim.tbl_filter(function(item) return vim.api.nvim_buf_is_valid(item.buf) end, state.items)
-  state.active = math.max(1, math.min(state.active, #state.items))
-end
-
 local index_of = function(buf)
   for i, item in ipairs(state.items) do
     if item.buf == buf then return i end
   end
+end
+
+local prune_items = function()
+  local active = state.items[state.active]
+  state.items = vim.tbl_filter(function(item) return vim.api.nvim_buf_is_valid(item.buf) end, state.items)
+  local index = active and index_of(active.buf) or state.active
+  state.active = math.max(1, math.min(index, #state.items))
 end
 
 local add_item = function(buf, name, cwd)
@@ -211,6 +213,7 @@ local remove_buf_item = function(buf)
   if not index then return end
   table.remove(state.items, index)
 
+  if index < state.active then state.active = state.active - 1 end
   state.active = math.max(1, math.min(state.active, #state.items))
   if is_valid_win(state.win) then
     if #state.items == 0 then

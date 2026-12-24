@@ -1,6 +1,6 @@
 # ── Font
 
-# Match VS Code's editor font. Keep Nerd Font glyphs as a fallback for Neovim.
+# Match VS Code's terminal font. Keep Nerd Font glyphs as a fallback for Neovim.
 font-family = Ioskeley Mono
 font-family = IoskeleyMonoTerm Nerd Font
 font-size = 14
@@ -19,7 +19,7 @@ window-colorspace = srgb
 alpha-blending = linear-corrected
 
 # ── macOS
-window-titlebar-background = 001d24
+window-titlebar-background = 00141a
 # The multiplexer owns tabs; keep only the native frame and rounded corners.
 macos-titlebar-style = hidden
 macos-titlebar-proxy-icon = hidden

@@ -1,7 +1,7 @@
 {
   "reactFunctionComponent": {
     "prefix": "rfc",
-    "body": "export const ${TM_FILENAME_BASE} = (props : {}) => {\n\treturn (\n\t\t<div>\n\t\t\t$0\n\t\t</div>\n\t)\n}",
+    "body": "export const ${1:$TM_FILENAME_BASE_PASCAL} = (props : {}) => {\n\treturn (\n\t\t<div>\n\t\t\t$0\n\t\t</div>\n\t)\n}",
     "description": "Creates a React functional component without PropTypes"
   },
   "reactExportFunctionComponent": {
@@ -44,7 +44,7 @@
   },
   "useState": {
     "prefix": "us",
-    "body": "const [${1:state}, set${1/(.*)/${1:/capitalize}/}] = useState(${2:initValue})$0",
+    "body": "const [${1:state}, set${2:State}] = useState(${3:initValue})$0",
     "description": "React useState() hook"
   },
   "useEffect": {
@@ -122,7 +122,7 @@
   "createReactHookWithName": {
     "prefix": "crhn",
     "body": [
-      "export const ${TM_FILENAME_BASE} = () => {",
+      "export const ${1:$TM_FILENAME_BASE_CAMEL} = () => {",
       "\t$0",
       "}"
     ],
