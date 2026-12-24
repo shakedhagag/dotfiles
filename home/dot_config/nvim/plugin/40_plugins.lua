@@ -236,12 +236,19 @@ later(function()
                 require('snacks.explorer.actions').actions.confirm(picker, item, action)
               end
             end,
+            -- Stops at the directory Neovim was opened from.
+            explorer_top_or_up = function(picker)
+              if picker.list.cursor > 1 then return picker.list:move(1, true) end
+              local rel = vim.fs.relpath(Config.launch_dir, picker:cwd())
+              if rel and rel ~= '.' then picker:action('explorer_up') end
+            end,
           },
           win = {
             list = {
               keys = {
                 ['<CR>'] = 'explorer_enter',
                 ['l'] = 'explorer_enter',
+                ['h'] = 'explorer_top_or_up',
                 [';;'] = 'explorer_up',
               },
             },

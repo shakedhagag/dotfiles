@@ -3,6 +3,9 @@
 -- `Config.Terminal`, ...) only inside function bodies, never at source time.
 _G.Config = {}
 
+-- Captured before `MiniMisc.setup_auto_root()` starts changing the cwd.
+Config.launch_dir = vim.fn.getcwd()
+
 -- Oil ('plugin/24_explorer.lua') owns directory browsing: load neither netrw
 -- nor its Nvim 0.13 replacement 'dir'. Set before runtime plugins load.
 vim.g.loaded_netrw = 1
