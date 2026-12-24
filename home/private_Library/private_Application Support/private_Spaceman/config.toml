@@ -1,0 +1,81 @@
+# Spaceman configuration.
+version = 1
+
+[[workspaces]]
+workspace = 3
+monitor = "EECEE072-41BB-46C1-A170-B5EC93B6CC47"
+
+[[workspaces]]
+workspace = "B"
+monitor = "EECEE072-41BB-46C1-A170-B5EC93B6CC47"
+
+[[workspaces]]
+workspace = "S"
+monitor = "main"
+
+[[workspaces]]
+workspace = 5
+monitor = "1E21314D-78BC-4F65-9FF0-BF7D40EBBCEC"
+
+[[workspaces]]
+workspace = 2
+monitor = "1E21314D-78BC-4F65-9FF0-BF7D40EBBCEC"
+
+[[workspaces]]
+workspace = "T"
+monitor = "1E21314D-78BC-4F65-9FF0-BF7D40EBBCEC"
+launch = "com.superlogical.rex"
+
+[settings]
+
+[settings.gaps]
+inner = 8
+top = 8
+bottom = 8
+left = 8
+right = 8
+
+[[rules]]
+bundle_id = "com.google.Chrome"
+action = "route"
+workspace = "B"
+
+[[rules]]
+bundle_id = "com.tinyspeck.slackmacgap"
+action = "route"
+workspace = "S"
+
+[[rules]]
+bundle_id = "com.figma.Desktop"
+action = "route"
+workspace = 6
+
+[[rules]]
+bundle_id = "com.spotify.client"
+action = "route"
+workspace = "S"
+
+[[rules]]
+bundle_id = "net.whatsapp.WhatsApp"
+action = "route"
+workspace = "S"
+
+[[rules]]
+bundle_id = "com.superlogical.rex"
+action = "route"
+workspace = "T"
+
+[[rules]]
+bundle_id = "com.microsoft.VSCode"
+action = "route"
+workspace = "T"
+
+[shortcuts.bindings]
+"alt+n" = "switch next"
+# Neovim, Zed and VS Code use these.
+"alt+h" = "none"
+"alt+j" = "none"
+"alt+k" = "none"
+"alt+l" = "none"
+"alt+tab" = "none"
+"alt+o" = "back-and-forth"

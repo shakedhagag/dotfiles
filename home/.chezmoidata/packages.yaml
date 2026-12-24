@@ -65,8 +65,8 @@ packages:
       - dockdoor
       - font-geist-mono-nerd-font # Rex fallback: box-drawing and icons for Geist Mono
       - ghostty
-      - hammerspoon
       - karabiner-elements # Caps Lock as Hyper on the laptop keyboard
+      - anomalyco/tap/spaceman # tiling window manager
       - terraform-linters/tap/tflint
       - visual-studio-code
       - vlc
