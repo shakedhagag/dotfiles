@@ -1,14 +1,16 @@
--- Open paths from terminal output in an editor window, keeping the job alive.
--- Mouse mappings live in '20_keymaps.lua'; gf is local to terminal scrollback.
--- The shell's directory and the target window come from 'lua/config/term.lua'.
+-- Opens paths and URLs from terminal output, by mouse ('20_keymaps.lua') or
+-- with `gf` in the scrollback.
 
 local term = require('config.term')
 
 Config.TerminalLinks = {}
 local links = Config.TerminalLinks
 
--- Match the clicked location, not just the first filename on a diagnostic line.
--- Parentheses and square brackets can be part of route directory names.
+local line_at = function(buf, row) return vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1] or '' end
+local not_found = function(path) vim.notify('File not found: ' .. path, vim.log.levels.WARN) end
+
+-- The path at `column`, not just the first on the line. Parentheses and square
+-- brackets can be part of route directory names.
 links.location = function(text, column)
   local filename = [[([^%s:"'`<>|]+)]]
   for _, pattern in ipairs({ filename .. ':(%d+):(%d+)', filename .. '%((%d+),%s*(%d+)%)', filename .. ':(%d+)' }) do
@@ -34,10 +36,9 @@ links.location = function(text, column)
   end
 end
 
--- URLs (http://localhost:3000/ from a dev server, etc.) open in the browser.
--- Checked before `links.location`, which would read `//localhost:3000` as a
--- path with a line number. `file://` is left to `links.location`, so stack
--- frames like `at f (file:///app/x.js:10:5)` open in the editor at that line.
+-- Checked before `links.location`, which reads `//localhost:3000` as a path
+-- with a line number. `file://` is left to it, so stack frames like
+-- `at f (file:///app/x.js:10:5)` open in the editor.
 links.url = function(text, column)
   for first, url, last in text:gmatch('()(%a[%w+.-]*://[^%s"\'`<>|]+)()') do
     if first <= column and column < last then
@@ -72,14 +73,22 @@ local open_file = function(source, path, location)
     vim.cmd('topleft new')
   end
   local ok, err = pcall(vim.cmd.edit, { args = { path } })
-  if not ok then
-    vim.notify(tostring(err), vim.log.levels.WARN)
-    return
-  end
+  if not ok then return vim.notify(tostring(err), vim.log.levels.WARN) end
   local line = math.max(1, math.min(location.line, vim.api.nvim_buf_line_count(0)))
-  local text = vim.api.nvim_buf_get_lines(0, line - 1, line, false)[1] or ''
-  vim.api.nvim_win_set_cursor(0, { line, math.max(0, math.min(location.col - 1, #text)) })
+  vim.api.nvim_win_set_cursor(0, { line, math.max(0, math.min(location.col - 1, #line_at(0, line))) })
   vim.cmd('normal! zvzz')
+end
+
+-- Files under `root` whose path ends in `path`.
+local search_repo = function(root, path, on_matches)
+  local suffix = '/' .. path:gsub('^%./', '')
+  local command = { 'rg', '--files', '--hidden', '-g', '!.git', '-g', '!node_modules' }
+  vim.system(command, { cwd = root, text = true, timeout = 2000 }, function(result)
+    local files = result.code == 0 and vim.split(result.stdout, '\n', { trimempty = true }) or {}
+    local matches = vim.tbl_filter(function(file) return vim.endswith('/' .. file, suffix) end, files)
+    table.sort(matches)
+    vim.schedule(function() on_matches(matches) end)
+  end)
 end
 
 links.open = function(win, row, column)
@@ -87,67 +96,38 @@ links.open = function(win, row, column)
   local buf = vim.api.nvim_win_get_buf(win)
   local info = term.info(buf)
   if not info then return end
-  local text = vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1] or ''
+
+  local text = line_at(buf, row)
   local url = links.url(text, column)
   if url then return open_url(url) end
   local location = links.location(text, column)
   if not location then return end
-  local cwd = info.cwd
-  local path = location.path
-  if path:sub(1, 2) == '~/' then path = vim.env.HOME .. path:sub(2) end
-  if path:sub(1, 1) == '/' then
-    if vim.fn.filereadable(path) == 1 then
-      open_file(win, path, location)
-    else
-      vim.notify('File not found: ' .. path, vim.log.levels.WARN)
-    end
-    return
+
+  local path = location.path:gsub('^~/', vim.env.HOME .. '/')
+  if vim.startswith(path, '/') then
+    if vim.fn.filereadable(path) == 0 then return not_found(path) end
+    return open_file(win, path, location)
   end
 
-  -- Try the shell directory, then ancestors up to the repository boundary.
-  -- This handles output relative to either the package or the workspace root.
-  local root = vim.fs.root(cwd, '.git') or cwd
-  local base = cwd
-  while base do
-    local candidate = vim.fs.normalize(base .. '/' .. path)
-    if vim.fn.filereadable(candidate) == 1 then
-      open_file(win, candidate, location)
-      return
-    end
-    if base == root then break end
-    local parent = vim.fs.dirname(base)
-    if parent == base then break end
-    base = parent
+  -- Output can be relative to the package or to the workspace root.
+  local root = vim.fs.root(info.cwd, '.git') or info.cwd
+  local dir = info.cwd
+  while true do
+    local file = vim.fs.normalize(dir .. '/' .. path)
+    if vim.fn.filereadable(file) == 1 then return open_file(win, file, location) end
+    if dir == root or dir == vim.fs.dirname(dir) then break end
+    dir = vim.fs.dirname(dir)
   end
 
-  -- Workspace runners can print package-relative paths while their shell stays
-  -- at the root. Search on click only, asynchronously, and never guess between
-  -- multiple packages with the same src/foo.ts path.
-  if vim.fn.executable('rg') == 0 or path:sub(1, 3) == '../' then
-    vim.notify('File not found: ' .. path, vim.log.levels.WARN)
-    return
-  end
-  local suffix = '/' .. path:gsub('^%./', '')
-  local command = { 'rg', '--files', '--hidden', '-g', '!.git', '-g', '!node_modules' }
-  vim.system(command, { cwd = root, text = true, timeout = 2000 }, function(result)
-    vim.schedule(function()
-      if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_buf(win) ~= buf then return end
-      local matches = {}
-      if result.code == 0 then
-        for file in (result.stdout or ''):gmatch('[^\n]+') do
-          if ('/' .. file):sub(-#suffix) == suffix then table.insert(matches, file) end
-        end
-      end
-      table.sort(matches)
-      if #matches == 1 then
-        open_file(win, root .. '/' .. matches[1], location)
-      elseif #matches > 1 then
-        vim.ui.select(matches, { prompt = 'Open terminal path:' }, function(choice)
-          if choice then open_file(win, root .. '/' .. choice, location) end
-        end)
-      else
-        vim.notify('File not found: ' .. path, vim.log.levels.WARN)
-      end
+  -- Workspace runners print package-relative paths while the shell stays at the
+  -- root, so several packages can match.
+  if vim.fn.executable('rg') == 0 or vim.startswith(path, '../') then return not_found(path) end
+  search_repo(root, path, function(matches)
+    if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_buf(win) ~= buf then return end
+    if #matches == 0 then return not_found(path) end
+    if #matches == 1 then return open_file(win, root .. '/' .. matches[1], location) end
+    vim.ui.select(matches, { prompt = 'Open terminal path:' }, function(choice)
+      if choice then open_file(win, root .. '/' .. choice, location) end
     end)
   end)
 end
@@ -157,7 +137,7 @@ links.mouse = function(fallback)
   if mouse.winid == 0 or mouse.line == 0 or not vim.api.nvim_win_is_valid(mouse.winid) then return fallback end
   local buf = vim.api.nvim_win_get_buf(mouse.winid)
   if vim.bo[buf].buftype ~= 'terminal' then return fallback end
-  local text = vim.api.nvim_buf_get_lines(buf, mouse.line - 1, mouse.line, false)[1] or ''
+  local text = line_at(buf, mouse.line)
   if not (links.url(text, mouse.column) or links.location(text, mouse.column)) then return fallback end
   -- Expression mappings cannot switch windows or edit buffers directly.
   vim.schedule(function() links.open(mouse.winid, mouse.line, mouse.column) end)

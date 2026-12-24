@@ -1,7 +1,5 @@
 [
-	//
 	// NAVIGATION
-	//
 	{
 		"key": "ctrl+h",
 		"command": "workbench.action.navigateLeft",
@@ -94,9 +92,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
 	},
 
-	//
 	// CODING
-	//
 	// No `g …` chords here: a chord makes VS Code swallow every other g-key (`g d`, `g g`)
 	// before VSCodeVim sees it, and keys are case-insensitive ("g D" is `g d`).
 	// The g-mappings live in vim.normalModeKeyBindingsNonRecursive in settings.json.
@@ -218,9 +214,7 @@
 		"when": "editorTextFocus && vim.active && (vim.mode == 'Normal' || vim.mode == 'Visual')"
 	},
 
-	//
 	// SUGGESTIONS AND AUTOCOMPLETION
-	//
 	{
 		"key": "ctrl+j",
 		"command": "selectNextSuggestion",
@@ -247,9 +241,7 @@
 		"when": "suggestWidgetVisible"
 	},
 
-	//
 	// BUFFER/TAB NAVIGATION
-	//
 	{
 		"key": "] b",
 		"command": "workbench.action.nextEditorInGroup",
@@ -286,9 +278,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
 	},
 
-	//
 	// FILE EXPLORER
-	//
 	{
 		"key": "r",
 		"command": "renameFile",
@@ -347,9 +337,7 @@
 		"when": "filesExplorerFocus && foldersViewVisible && !explorerResourceIsRoot && explorerResourceIsFolder && !inputFocus"
 	},
 
-	//
 	// FILE EXPLORER NAVIGATION
-	//
 	{
 		"key": "h",
 		"command": "list.collapse",
@@ -377,9 +365,7 @@
 		"when": "listFocus && !inputFocus"
 	},
 
-	//
 	// DEBUG
-	//
 	{
 		"key": "space d a",
 		"command": "workbench.action.debug.selectandstart",
@@ -416,9 +402,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' && inDebugMode && debugState == 'stopped'"
 	},
 
-	//
 	// COMPOSER/AI
-	//
 	{
 		"key": "shift+h",
 		"command": "workbench.action.previousEditor",
@@ -430,9 +414,7 @@
 		"when": "vim.active && vim.mode != 'Insert' && editorFocus"
 	},
 
-	//
 	// TERMINAL
-	//
 	{
 		"key": "ctrl+;",
 		"command": "workbench.action.terminal.focus"
@@ -501,9 +483,7 @@
 		"command": "multiCommand.toggleMaximizedPanelAndFocusTerminal"
 	},
 
-	//
 	// NAVIGATION HISTORY
-	//
 	{
 		"key": "ctrl+o",
 		"command": "workbench.action.navigateBack",
@@ -515,9 +495,7 @@
 		"when": "!terminalFocus"
 	},
 
-	//
 	// BOOKMARKS
-	//
 	{
 		"key": "space h",
 		"command": "bookmarks.toggle",
@@ -529,9 +507,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
 	},
 
-	//
 	// VIM ARROW KEY DISABLES
-	//
 	{
 		"key": "up",
 		"command": "-extension.vim_up",
@@ -573,9 +549,7 @@
 		"when": "editorTextFocus && vim.active && !inDebugRepl && vim.mode != 'Insert'"
 	},
 
-	//
 	// ERROR NAVIGATION
-	//
 	{
 		"key": "ctrl+shift+alt+meta+\\",
 		"command": "editor.action.marker.next",
@@ -598,9 +572,7 @@
 		"when": "editorFocus"
 	},
 
-	//
 	// EDITOR RESIZE
-	//
 	{
 		"key": "ctrl+shift+up",
 		"command": "workbench.action.increaseViewHeight",
@@ -641,9 +613,7 @@
 		"when": "workbench.panel.chat.view.copilot.active"
 	},
 
-	//
 	// ZED PARITY: LINE MOVEMENT (alt+j / alt+k) + INSERT-MODE PREDICTION ACCEPT
-	//
 	{
 		"key": "alt+j",
 		"command": "editor.action.moveLinesDownAction",
@@ -670,9 +640,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Insert' && inlineSuggestionVisible"
 	},
 
-	//
 	// ZED PARITY: FORMAT / CODE ACTIONS / HOVER / DIAGNOSTICS
-	//
 	{
 		"key": "space l f",
 		"command": "editor.action.formatDocument",
@@ -709,9 +677,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
 	},
 
-	//
 	// ZED PARITY: SEARCH / FILE FINDER / REPLACE
-	//
 	{
 		"key": "space f f",
 		"command": "workbench.action.quickOpen",
@@ -753,9 +719,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
 	},
 
-	//
 	// ZED PARITY: BUFFERS / WINDOW
-	//
 	{
 		"key": "space b n",
 		"command": "workbench.action.files.newUntitledFile",
@@ -767,9 +731,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
 	},
 
-	//
 	// ZED PARITY: AGENT / CHAT
-	//
 	{
 		"key": "space a a",
 		"command": "workbench.action.chat.open",
@@ -802,9 +764,7 @@
 		"when": "editorTextFocus && vim.active && (vim.mode == 'Visual' || vim.mode == 'VisualLine' || vim.mode == 'VisualBlock')"
 	},
 
-	//
 	// ZED PARITY: SIDEBAR PANELS
-	//
 	{
 		"key": "space e b",
 		"command": "outline.focus",
@@ -816,9 +776,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
 	},
 
-	//
 	// ZED PARITY: PROJECT PANEL OPEN-TO-SIDE ALIASES
-	//
 	{
 		"key": "ctrl+v",
 		"command": "explorer.openToSide",
@@ -837,9 +795,7 @@
 		}
 	},
 
-	//
 	// ZED PARITY: QUICK OPEN CONFIRM
-	//
 	{
 		"key": "ctrl+y",
 		"command": "workbench.action.acceptSelectedQuickOpenItem",
@@ -876,9 +832,7 @@
 		"when": "inQuickOpen"
 	},
 
-	//
 	// NVIM PARITY: BUFFERS (mirrors home/dot_config/nvim/plugin/20_keymaps.lua)
-	//
 	{
 		"key": "space b a",
 		"command": "workbench.action.openPreviousRecentlyUsedEditorInGroup",
@@ -913,9 +867,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
 	},
 
-	//
 	// NVIM PARITY: EXPLORE (mirrors home/dot_config/nvim/plugin/20_keymaps.lua)
-	//
 	{
 		"key": "space e e",
 		"command": "workbench.view.explorer",
@@ -962,9 +914,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
 	},
 
-	//
 	// NVIM PARITY: FIND (mirrors home/dot_config/nvim/plugin/20_keymaps.lua)
-	//
 	{
 		"key": "space f shift+g",
 		"command": "workbench.action.findInFiles",
@@ -1046,9 +996,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
 	},
 
-	//
 	// NVIM PARITY: LSP (mirrors home/dot_config/nvim/plugin/20_keymaps.lua)
-	//
 	{
 		"key": "space l a",
 		"command": "editor.action.codeAction",
@@ -1085,9 +1033,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
 	},
 
-	//
 	// NVIM PARITY: GIT (mirrors home/dot_config/nvim/plugin/20_keymaps.lua)
-	//
 	{
 		"key": "space g c",
 		"command": "git.commit",
@@ -1233,9 +1179,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
 	},
 
-	//
 	// NVIM PARITY: GITHUB PRS (OCTO IN NEOVIM) (mirrors home/dot_config/nvim/plugin/20_keymaps.lua)
-	//
 	{
 		"key": "space g p p",
 		"command": "pr.openDescription",
@@ -1247,9 +1191,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
 	},
 
-	//
 	// NVIM PARITY: EDIT (mirrors home/dot_config/nvim/plugin/20_keymaps.lua)
-	//
 	{
 		"key": "space o",
 		"command": "vim.remap",
@@ -1340,9 +1282,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Insert'"
 	},
 
-	//
 	// NVIM PARITY: REPLACE (mirrors home/dot_config/nvim/plugin/20_keymaps.lua)
-	//
 	{
 		"key": "space r w",
 		"command": "editor.action.startFindReplaceAction",
@@ -1372,9 +1312,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal' || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus && !terminalFocus"
 	},
 
-	//
 	// NVIM PARITY: WINDOWS (mirrors home/dot_config/nvim/plugin/20_keymaps.lua)
-	//
 	{
 		"key": "space shift+m",
 		"command": "workbench.action.toggleMaximizeEditorGroup",
@@ -1411,9 +1349,7 @@
 		"when": "editorFocus"
 	},
 
-	//
 	// NVIM PARITY: OPTIONS (mirrors home/dot_config/nvim/plugin/20_keymaps.lua)
-	//
 	{
 		"key": "space o t",
 		"command": "editor.action.trimTrailingWhitespace",
@@ -1435,9 +1371,7 @@
 		"when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
 	},
 
-	//
 	// NVIM PARITY: TERMINAL (mirrors home/dot_config/nvim/plugin/20_keymaps.lua)
-	//
 	{
 		"key": "space t v",
 		"command": "workbench.action.terminal.toggleTerminal",
@@ -1479,9 +1413,7 @@
 		"when": "editorTextFocus || terminalFocus || activeEditorGroupEmpty && editorAreaFocus && !inputFocus || !editorIsOpen && !inputFocus"
 	},
 
-	//
 	// NVIM PARITY: DIAGNOSTICS (mirrors home/dot_config/nvim/plugin/20_keymaps.lua)
-	//
 	{
 		"key": "space x q",
 		"command": "workbench.actions.view.problems",

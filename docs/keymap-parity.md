@@ -29,9 +29,9 @@ changes Neovim's picker provider, not the corresponding Zed bindings.
 | ✓ `space g r` git::Restore | `<Leader>gr` / `gHgh` restore hunk | also works on visual selection (`<Leader>gr` / `gH`) |
 | ✓ `alt-tab` editor::AcceptNextWordEditPrediction | `<C-l>` accept inline completion word | different chord, same idea |
 | ✓ `ctrl-h/j/k/l` workspace::ActivatePane* | `<C-h/j/k/l>` window nav (mini.basics) | per-layer chords; see `docs/pane-chords.md` |
-| ✓ `ctrl-alt-cmd-^&*(` ResizePane* | Hyper `8/7/9/0` resize window | different chord families |
+| ✓ `ctrl-alt-cmd-^&*(` ResizePane* | Hyper `6/7/8/9` resize window | different chord families |
 | ✓ `ctrl-alt-cmd-\|` editor::GoToDiagnostic | Hyper `\` next diagnostic | different chord families |
 | ✓ `ctrl-alt-cmd-shift-p` editor::GoToHunk | `Hyper+p` next hunk (also `[h`/`]h`) |
-| ~ `space =` EqualizePanes | `<Leader>=` equalize windows | not found in Zed keymap — unconfirmed |
+| ✓ `space =` vim::ResetPaneSizes | `<Leader>=` equalize windows | |
 | ~ `space shift-m` Maximize | `<Leader>M` zoom | not found in Zed keymap — unconfirmed |
-| ~ `f7`/`f8` diff hunk nav | `[h` / `]h` MiniDiff hunks | not found in Zed keymap — unconfirmed |
+| ✓ `f7` / `f8` previous / next hunk | `[h` / `]h` MiniDiff hunks | different chords |

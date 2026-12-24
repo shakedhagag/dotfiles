@@ -1,67 +1,70 @@
--- =============================================================================
--- Rex configuration
 -- Docs: https://www.superlogical.com/rex/docs/customize/config
--- Reload after editing: rex config reload  (or Hyper+,)
--- Inspect what loaded:  rex keymap
--- =============================================================================
+-- Reload after editing: rex config reload  (or ctrl+alt+,)
 --
--- Ported from ~/.config/herdr/config.toml. Terminology:
+-- API terms: a tab is a session "window", a pane is a "block", a floating pane
+-- is a "layer".
 --
---   herdr workspace  ~  Rex session   (one per worktree, see `worktree_open`)
---   herdr tab        ~  Rex tab       (a session "window" in the API)
---   herdr pane       ~  Rex pane      (a "block" in the API)
---   herdr popup      ~  Rex floating layer (session.new_layer)
---
--- No prefix key. Two modifier families instead:
---   ctrl+alt+*  the direct chords carried over from herdr
---   Hyper+*     everything herdr only had behind its F12 prefix. Hyper is the
---               ZSA Voyager key, sent as cmd+ctrl+alt+shift. Hyper+7/8/9/0, \
---               and p are reserved for Neovim (see "Ghostty passthroughs").
---
--- Settings that are not Lua (font, theme, Remote Control) live in the app:
--- see README.md next to this file.
+-- Every Rex key is a ctrl+alt chord. Hyper belongs to Raycast, except the keys
+-- Rex only forwards to Neovim: Hyper+6/7/8/9, \ and p.
 
 local T = "com.superlogical.terminal"
 local SHELL = "com.superlogical.terminal.shell"
-local H = "cmd+ctrl+alt+shift+"
-local prefix = "ctrl+alt+"
+local HYPER = "cmd+ctrl+alt+shift+"
+local AGENTS = { claude = true, codex = true }
+local VIM_KEYS = { h = "left", j = "down", k = "up", l = "right" }
 
 -- Helpers =====================================================================
 
---- Name of the focused program in a terminal block, e.g. "nvim" or "claude".
---- `name` is not reliable on its own: Claude Code's native binary reports its
---- version ("2.1.312") as `name` while `argv0` is "claude".
-local function fg_program(block_id)
-	if not block_id then
-		return nil
+--- Rex calls return `nil, err`; raise the error as the action's result instead.
+local function must(value, err)
+	if err then
+		error(err, 0)
 	end
-	local p = rex.block.call(T, "process", { block_id = block_id })
-	local fg = p and p.foreground
-	if not fg then
-		return nil
-	end
-	local n = fg.script or fg.argv0 or fg.name or ""
-	return (n:gsub("^%-", ""):match("[^/]+$")), fg
+	return value
 end
 
---- Working directory of the focused program, read from the process rather than
---- the terminal's OSC 7 `pwd`: that is the shell's directory, which goes stale
---- once a program like nvim `:cd`s elsewhere.
+--- Name of a foreground process, e.g. "nvim" or "claude". `name` alone is not
+--- reliable: Claude Code's native binary reports its version there.
+local function program_name(fg)
+	local n = fg.script or fg.argv0 or fg.name or ""
+	return n:gsub("^%-", ""):match("[^/]+$")
+end
+
+--- The focused program in a terminal block: its name and its process.
+local function fg_program(block_id)
+	local p = block_id and rex.block.call(T, "process", { block_id = block_id })
+	local fg = p and p.foreground
+	if fg then
+		return program_name(fg), fg
+	end
+end
+
+local function is_vim(block_id)
+	local prog = fg_program(block_id)
+	return prog == "nvim" or prog == "vim"
+end
+
+local function is_agent(block_id)
+	return AGENTS[fg_program(block_id) or ""] == true
+end
+
+--- Type bytes into a terminal.
+local function write(block_id, bytes)
+	rex.block.call(T, "write", { block_id = block_id, data = bytes })
+end
+
+--- Directory of the focused program. Not the terminal's OSC 7 `pwd`: that is the
+--- shell's, which goes stale once a program like nvim `:cd`s elsewhere.
 local function fg_cwd(block_id)
 	local _, fg = fg_program(block_id)
 	return fg and fg.cwd
 end
 
-local AGENTS = { claude = true, codex = true }
-
 local function active_window()
-	local view, err = rex.session.view({})
-	if not view then
-		error(err, 0)
-	end
+	local view = must(rex.session.view({}))
 	for _, w in ipairs(view.windows) do
 		if w.window_id == view.active_window_id then
-			return w, view
+			return w
 		end
 	end
 end
@@ -80,7 +83,7 @@ local function window_blocks(w)
 end
 
 --- A shell that types `cmd` on start, so quitting the program leaves a shell
---- behind instead of closing the pane (herdr behaved the same way).
+--- behind instead of closing the pane.
 local function shell_running(cmd, cwd)
 	return rex.layout.block({
 		flavor = SHELL,
@@ -95,132 +98,116 @@ end
 
 --- Open `command` (nil = interactive shell) in a centered floating layer,
 --- starting in the focused pane's directory. Closes when the program exits.
-local function popup(ctx, command, w, h)
-	local _, err = rex.session.new_layer({
+local function open_float(ctx, command, w, h, label)
+	must(rex.session.new_layer({
 		bounds = { (1 - w) / 2, (1 - h) / 2, w, h },
 		focus = true,
 		layout = rex.layout.block({
 			flavor = SHELL,
+			label = label,
 			options = { command = command, cwd = fg_cwd(ctx.block_id) },
 		}),
-	})
-	if err then
-		error(err, 0)
-	end
+	}))
 end
 
---- Show or hide a named floating pane that keeps running while hidden.
---- Hiding detaches it from the tab (`detach_block`). A detached block can't be
---- floated directly, so showing places it as a split beside this tab's first
---- tiled pane and floats that. Floats are per session; the first toggle starts
---- `command` (nil = shell) in the focused pane's directory. Quitting the
---- program closes the pane, and the next toggle starts a fresh one.
+--- Minimize the float labelled `label` in this tab, or restore it if it is
+--- minimized. False when the tab has no such float.
+local function toggle_minimized(win, label)
+	for _, layer in ipairs(win.layers or {}) do
+		local b = layer.kind == "floating" and (layer.blocks or {})[1]
+		if b and b.label == label then
+			local minimized = layer.state == "minimized"
+			must(rex.session.set_layer_state({
+				layer_id = layer.layer_id,
+				state = minimized and "normal" or "minimized",
+				focus = minimized,
+			}))
+			return true
+		end
+	end
+	return false
+end
+
+--- Show or minimize a named floating pane that keeps running while minimized.
+--- There is one per session: opening it from another tab brings it along.
 local function toggle_float(ctx, name, command, w, h)
 	local label = "float:" .. name
-	local bounds = { (1 - w) / 2, (1 - h) / 2, w, h }
 	local win = active_window()
 
 	local found
-	local list, err = rex.session.list_blocks({})
-	if not list then
-		error(err, 0)
-	end
-	for _, b in ipairs(list.blocks or {}) do
+	for _, b in ipairs(must(rex.session.list_blocks({})).blocks or {}) do
 		if b.label == label then
 			found = b
 		end
 	end
-
 	if found == nil then
-		local _, e = rex.session.new_layer({
-			bounds = bounds,
-			focus = true,
-			layout = rex.layout.block({
-				flavor = SHELL,
-				label = label,
-				options = { command = command, cwd = fg_cwd(ctx.block_id) },
-			}),
-		})
-		if e then
-			error(e, 0)
-		end
-		return
+		return open_float(ctx, command, w, h, label)
 	end
 
-	-- Showing in this tab: hide it. Showing in another tab: bring it here.
 	if found.placement ~= "detached" then
-		rex.session.detach_block({ block_id = found.block_id })
-		if found.window_id == win.window_id then
+		if found.window_id == win.window_id and toggle_minimized(win, label) then
 			return
 		end
+		rex.session.detach_block({ block_id = found.block_id })
 	end
 
+	-- A detached block can't be floated directly: place it as a split first.
 	local anchor = window_blocks(win)[1]
 	if anchor == nil then
 		error("no tiled pane in this tab to place the float beside", 0)
 	end
-	local steps = {
-		{
-			"move_block",
-			{ block_id = found.block_id, anchor_block_id = anchor.block_id, direction = "horizontal", side = "after" },
-		},
-		{ "float_block", { block_id = found.block_id, bounds = bounds } },
-		{ "focus_block", { block_id = found.block_id } },
-	}
-	for _, s in ipairs(steps) do
-		local _, e = rex.session[s[1]](s[2])
-		if e then
-			error(s[1] .. ": " .. e, 0)
-		end
-	end
+	must(rex.session.move_block({
+		block_id = found.block_id,
+		anchor_block_id = anchor.block_id,
+		direction = "horizontal",
+		side = "after",
+	}))
+	must(rex.session.float_block({
+		block_id = found.block_id,
+		bounds = { (1 - w) / 2, (1 - h) / 2, w, h },
+	}))
+	must(rex.session.focus_block({ block_id = found.block_id }))
 end
 
 -- Panes =======================================================================
 
--- vim-herdr-navigation replacement: ctrl+h/j/k/l moves between Rex panes, but
--- is passed through to Neovim when it is the focused program. Neovim hands
--- focus back at a split edge by running `rex focus <dir>` (see
+-- ctrl+h/j/k/l moves between Rex panes, but goes to Neovim when it is focused.
+-- Neovim hands focus back at a split edge by running `rex focus <dir>` (see
 -- nvim/plugin/22_splits.lua). Returning false sends the key to the terminal.
-for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+for key, dir in pairs(VIM_KEYS) do
 	rex.bind("ctrl+" .. key, function(ctx)
-		local prog = fg_program(ctx.block_id)
-		if prog == "nvim" or prog == "vim" then
+		if is_vim(ctx.block_id) then
 			return false
 		end
 		rex.session.focus_direction({ direction = dir })
 		return true
 	end)
 
-	rex.bind("ctrl+alt+" .. key, "pane.focus", { direction = dir })
-	rex.bind(H .. key, "pane.move", { direction = dir })
+	rex.bind("ctrl+alt+shift+" .. key, "pane.move", { direction = dir })
 end
 
 rex.bind("ctrl+alt+d", "pane.split.right")
-rex.bind(H .. "d", "pane.split.right")
 rex.bind("ctrl+alt+shift+d", "pane.split.down")
-rex.bind(H .. "-", "pane.split.down")
 
-rex.bind(H .. "x", "pane.close")
+rex.bind("ctrl+alt+x", "pane.close")
 rex.bind("ctrl+alt+z", "pane.zoom")
-rex.bind(H .. "z", "pane.zoom")
-rex.bind(H .. "f", "pane.float")
-rex.bind(H .. "tab", "pane.focus_next")
+rex.bind("ctrl+alt+f", "pane.float")
+rex.bind("ctrl+alt+tab", "pane.focus_next")
 
--- Resize mode (herdr prefix+r). Exclusive, so stray keys don't reach the shell.
+-- Resize mode. Exclusive, so stray keys don't reach the shell.
 rex.mode("resize", { exclusive = true })
-rex.bind(H .. "r", "client.mode.enter", { name = "resize" })
-for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+rex.bind("ctrl+alt+r", "client.mode.enter", { name = "resize" })
+for key, dir in pairs(VIM_KEYS) do
 	rex.bind("resize/" .. key, "pane.resize", { direction = dir })
 	rex.bind("resize/shift+" .. key, "pane.resize", { direction = dir, amount = 15 })
 end
 rex.bind("resize/=", "pane.balance")
+rex.bind("resize/enter", "client.mode.exit")
+rex.bind("resize/q", "client.mode.exit")
 
--- Hyper+6/7/8/9 resize like Neovim's `Config.Splits.resize`: move the focused
--- pane's border that way, its right/bottom one when a pane lies past it, else
--- its left/top one. The nearest split across that axis is the border; its
--- ratio moves by `step` of the window. With Neovim focused the key goes to
--- Neovim as CSI-u (its `H('6')`..`H('9')` maps), which resizes its own
--- windows and sends `rex=true` back here when it has none that way.
+-- Hyper+6/7/8/9 resize like Neovim's `Config.Splits.resize`. With Neovim focused
+-- the key goes to Neovim as CSI-u (its `H('6')`..`H('9')` maps), which resizes its
+-- own windows and sends `rex=true` back here when it has none that way.
 local NVIM_RESIZE_KEYS = { left = "\27[54;15u", up = "\27[55;15u", down = "\27[56;15u", right = "\27[57;15u" }
 
 local function contains(node, id)
@@ -237,11 +224,12 @@ local function first_leaf(node)
 	return first_leaf(node.split.before)
 end
 
+--- Move the focused pane's border by `step` of the window: the one on its
+--- right/bottom when a pane lies past it, else its left/top one.
 local function resize_border(block_id, dir, step)
 	local axis = (dir == "left" or dir == "right") and "horizontal" or "vertical"
-	local w = active_window()
 	local border
-	for _, layer in ipairs(w.layers or {}) do
+	for _, layer in ipairs(active_window().layers or {}) do
 		if layer.kind == "tiled" and layer.layout and contains(layer.layout, block_id) then
 			local node = layer.layout
 			while node.split do
@@ -259,15 +247,12 @@ local function resize_border(block_id, dir, step)
 	local size = axis == "horizontal" and border.rect[3] or border.rect[4]
 	local delta = step / size * ((dir == "left" or dir == "up") and -1 or 1)
 	local ratio = math.max(0.05, math.min(0.95, border.split.ratio + delta))
-	local _, err = rex.session.resize_pane({
+	must(rex.session.resize_pane({
 		before_block_id = first_leaf(border.split.before),
 		after_block_id = first_leaf(border.split.after),
 		direction = axis,
 		ratio = ratio,
-	})
-	if err then
-		error(err, 0)
-	end
+	}))
 end
 
 rex.action({
@@ -276,68 +261,53 @@ rex.action({
 	args = { direction = "string", rex = "boolean?" },
 	repeats = true,
 	run = function(ctx, args)
-		if not args.rex then
-			local prog = fg_program(ctx.block_id)
-			if prog == "nvim" or prog == "vim" then
-				rex.block.call(T, "write", { block_id = ctx.block_id, data = NVIM_RESIZE_KEYS[args.direction] })
-				return
-			end
+		if not args.rex and is_vim(ctx.block_id) then
+			return write(ctx.block_id, NVIM_RESIZE_KEYS[args.direction])
 		end
 		resize_border(ctx.block_id, args.direction, args.direction:match("^[lr]") and 0.03 or 0.05)
 	end,
 })
 for key, dir in pairs({ ["6"] = "left", ["7"] = "up", ["8"] = "down", ["9"] = "right" }) do
-	rex.bind(H .. key, "resize", { direction = dir })
+	rex.bind(HYPER .. key, "resize", { direction = dir })
 end
-rex.bind("resize/enter", "client.mode.exit")
-rex.bind("resize/q", "client.mode.exit")
 
 -- Tabs ========================================================================
--- cmd+1..9 are left to the app's defaults; Hyper digits belong to Neovim.
 
 rex.bind("ctrl+alt+c", "client.tab.new")
-rex.bind(H .. "c", "client.tab.new")
 rex.bind("ctrl+alt+]", "client.tab.next")
-rex.bind(H .. "]", "client.tab.next")
 rex.bind("ctrl+alt+[", "client.tab.previous")
-rex.bind(H .. "[", "client.tab.previous")
 
--- Sessions (herdr workspaces) =================================================
+-- Sessions ====================================================================
 
-rex.bind(H .. "s", "session.switch") -- Rex's own session picker
+rex.bind("ctrl+alt+s", "session.switch")
 rex.bind("ctrl+alt+n", "session.next")
 rex.bind("ctrl+alt+p", "session.previous")
 
 -- Misc ========================================================================
 
-rex.bind(prefix .. "b", "client.sidebar.toggle")
-rex.bind(H .. ",", "client.config.reload")
-rex.bind(H .. "/", "client.find.open")
+rex.bind("ctrl+alt+b", "client.sidebar.toggle")
+rex.bind("ctrl+alt+,", "client.config.reload")
+rex.bind("ctrl+alt+/", "client.find.open")
 
--- Jump between shell prompts in the scrollback. Needs the OSC 133 marks from
--- the Rex block in ~/.zshrc.
-rex.bind(H .. "up", "client.prompt.previous")
-rex.bind(H .. "down", "client.prompt.next")
+-- Shell prompts in the scrollback, from the OSC 133 marks that ~/.zshrc sends.
+rex.bind("ctrl+alt+up", "client.prompt.previous")
+rex.bind("ctrl+alt+down", "client.prompt.next")
 
--- Ghostty passthroughs ========================================================
--- Rex is now the terminal, so the raw-byte keybinds from ghostty/config move
--- here. `write` injects bytes as if typed.
+-- Raw bytes, as in ghostty/config ==============================================
 
 local function send(bytes)
 	return function(ctx)
 		if not ctx.block_id then
 			return false
 		end
-		rex.block.call(T, "write", { block_id = ctx.block_id, data = bytes })
+		write(ctx.block_id, bytes)
 		return true
 	end
 end
 
--- Hyper -> CSI-u modifier 15, for nvim `H()` maps. Rex matches unshifted
--- keys, so this is `p` (Ghostty needed an uppercase `P`).
--- Hyper+6/7/8/9 reach Neovim through the `resize` action below.
-rex.bind(H .. "\\", send("\27[92;15u"))
-rex.bind(H .. "p", send("\27[112;15u"))
+-- Hyper as CSI-u for Neovim's `H()` maps (docs/pane-chords.md).
+rex.bind(HYPER .. "\\", send("\27[92;15u"))
+rex.bind(HYPER .. "p", send("\27[112;15u"))
 
 -- Line start/end like a macOS text field.
 rex.bind("cmd+left", send("\27[H"))
@@ -353,7 +323,7 @@ rex.action({
 		toggle_float(ctx, "lazygit", { "lazygit" }, 0.9, 0.9)
 	end,
 })
-rex.bind(H .. "g", "lazygit")
+rex.bind("ctrl+alt+g", "lazygit")
 
 rex.action({
 	name = "scratch",
@@ -362,26 +332,22 @@ rex.action({
 		toggle_float(ctx, "scratch", nil, 0.8, 0.8)
 	end,
 })
--- Not Hyper+t: that is the global hotkey that focuses Rex.
-rex.bind(H .. "o", "scratch")
+rex.bind("ctrl+alt+o", "scratch")
 
--- herdr `edit_scrollback`: dump the pane's screen + scrollback into nvim.
+-- The pane's screen and scrollback, in a floating Neovim.
 rex.action({
 	name = "edit_scrollback",
 	title = "Edit Scrollback in Neovim",
 	run = function(ctx)
-		local r, err = rex.block.call(T, "format", { block_id = ctx.block_id, format = "text", trim = true })
-		if not r then
-			error(err, 0)
-		end
+		local r = must(rex.block.call(T, "format", { block_id = ctx.block_id, format = "text", trim = true }))
 		local path = os.tmpname() .. ".txt"
 		local f = assert(io.open(path, "w"))
 		f:write(r.content or "")
 		f:close()
-		popup(ctx, { "nvim", "+", path }, 0.9, 0.9)
+		open_float(ctx, { "nvim", "+", path }, 0.9, 0.9)
 	end,
 })
-rex.bind(H .. "e", "edit_scrollback")
+rex.bind("ctrl+alt+e", "edit_scrollback")
 
 -- Agents ======================================================================
 
@@ -392,33 +358,25 @@ rex.action({
 	category = "Agents",
 	args = { command = "string?" },
 	run = function(ctx, args)
-		local _, err = rex.session.new_split({
+		must(rex.session.new_split({
 			block_id = ctx.block_id,
 			direction = "horizontal",
 			side = "after",
 			focus = true,
 			layout = shell_running(args.command or "claude", fg_cwd(ctx.block_id)),
-		})
-		if err then
-			error(err, 0)
-		end
+		}))
 	end,
 })
-rex.bind(H .. "a", "agent_split")
+rex.bind("ctrl+alt+a", "agent_split")
 
--- Agent panes in this session, those in the caller's tab first. Each entry has
--- `block_id`, `window_id`, `program` and `here` (same tab as the caller).
--- Read by Neovim's host module (nvim/lua/config/host.lua) through
--- `rex do list_agents --json`, which runs it against $REX_SESSION/$REX_BLOCK.
+-- Agent panes in this session, those in the caller's tab first (`here`). Read by
+-- Neovim (nvim/lua/config/host.lua) through `rex do list_agents --json`.
 rex.action({
 	name = "list_agents",
 	title = "List Agent Panes",
 	category = "Agents",
 	run = function(ctx)
-		local view, err = rex.session.view({})
-		if not view then
-			error(err, 0)
-		end
+		local view = must(rex.session.view({}))
 		local here, elsewhere = {}, {}
 		for _, w in ipairs(view.windows) do
 			local blocks = window_blocks(w)
@@ -445,9 +403,8 @@ rex.action({
 	end,
 })
 
--- Zoom the agent pane in this tab, or (with editor=true) zoom the first
--- non-agent pane so the agent keeps running out of sight. Press again to
--- restore. Replaces herdr's prefix+shift+a and prefix+shift+m commands.
+-- Zoom the agent pane in this tab, or (with editor=true) the first non-agent
+-- pane, so the agent keeps running out of sight. Press again to restore.
 rex.action({
 	name = "zoom_agent",
 	title = "Zoom Agent Pane",
@@ -456,32 +413,24 @@ rex.action({
 	run = function(_, args)
 		local w = active_window()
 		for _, b in ipairs(window_blocks(w)) do
-			local is_agent = AGENTS[fg_program(b.block_id) or ""] == true
-			if is_agent ~= (args.editor == true) then
+			if is_agent(b.block_id) ~= (args.editor == true) then
 				rex.session.zoom_block({ window_id = w.window_id, block_id = b.block_id })
 				return
 			end
 		end
 	end,
 })
-rex.bind(H .. "m", "zoom_agent", { editor = true })
 rex.bind("ctrl+alt+m", "zoom_agent", { editor = true })
 
--- Move the agent between its own "Claude" tab and a split right of nvim in the
--- "Vim" tab, keeping it running (herdr prefix+shift+v). In the Vim tab it goes
--- to Claude; anywhere else it joins Vim. Rex can't make a tab around an
--- existing block, so a missing Claude tab is created with a placeholder shell
--- that is closed once the agent is beside it. A tab whose last pane leaves
--- closes, like herdr's.
+-- Move the agent, still running, between its own "Claude" tab and a split right of
+-- nvim in the "Vim" tab. Rex can't make a tab around an existing block, so a
+-- missing Claude tab starts with a placeholder shell that is closed afterwards.
 rex.action({
 	name = "agent_move",
 	title = "Move Agent: Claude Tab / Vim Split",
 	category = "Agents",
 	run = function(ctx)
-		local view, err = rex.session.view({})
-		if not view then
-			error(err, 0)
-		end
+		local view = must(rex.session.view({}))
 
 		local vim_w, claude_w, agent, agent_w
 		for _, w in ipairs(view.windows) do
@@ -493,7 +442,7 @@ rex.action({
 			end
 			for _, b in ipairs(window_blocks(w)) do
 				-- Prefer an agent in the active tab, else the session's first.
-				if AGENTS[fg_program(b.block_id) or ""] and (agent == nil or w.window_id == view.active_window_id) then
+				if is_agent(b.block_id) and (agent == nil or w.window_id == view.active_window_id) then
 					agent, agent_w = b, w
 				end
 			end
@@ -503,16 +452,13 @@ rex.action({
 		end
 
 		local function move_beside(anchor_id, ratio)
-			local _, e = rex.session.move_block({
+			must(rex.session.move_block({
 				block_id = agent.block_id,
 				anchor_block_id = anchor_id,
 				direction = "horizontal",
 				side = "after",
 				ratio = ratio,
-			})
-			if e then
-				error(e, 0)
-			end
+			}))
 		end
 
 		if vim_w and agent_w.window_id == vim_w.window_id then
@@ -520,11 +466,9 @@ rex.action({
 			if #others > 0 then
 				move_beside(others[#others].block_id)
 			else
-				local w, e =
+				local w = must(
 					rex.session.new_window({ window_label = "Claude", layout = rex.layout.block({ flavor = SHELL }) })
-				if not w then
-					error(e, 0)
-				end
+				)
 				local placeholder = w.block_ids[1]
 				move_beside(placeholder)
 				rex.call("block.close", { session_id = ctx.session_id, block_id = placeholder })
@@ -546,32 +490,20 @@ rex.action({
 		rex.session.focus_block({ block_id = agent.block_id })
 	end,
 })
-rex.bind(H .. "v", "agent_move")
 rex.bind("ctrl+alt+v", "agent_move")
 
 -- Worktrees ===================================================================
--- A worktree is open wherever a tiled pane's working directory is inside it
--- (longest worktree path winning), in any tab of any session; floats don't
--- count. Opening it returns to that tab, preferring one with nvim, and only
--- creates a worktree session (nvim | claude, see CONTEXT.md) when no pane is
--- there. Labels never identify anything: agents and people rename sessions.
--- A new session's label is the branch, or the folder name when detached.
---
--- `worktrees` and `worktree_open` own the concept; the pickers only show and
--- choose:
---   Hyper+w            floating fzf picker (scripts/worktree-pick.sh). Also
---                      creates worktrees with `wt`, whose hooks can outlast
---                      an action's 30 seconds and need a terminal.
---   nvim `space g w`   vim.ui.select picker (nvim/lua/config/host.lua)
--- Switching the app's session from the CLI needs Remote Control turned on in
--- the app (Settings > Rex Server).
+-- "Open worktree" and "worktree session" are defined in CONTEXT.md. `worktrees`
+-- and `worktree_open` own the concept; two pickers only show and choose:
+--   ctrl+alt+w         scripts/worktree-pick.sh in a float. It also creates
+--                      worktrees with `wt`, whose hooks can outlast an action's
+--                      30 seconds and need a terminal.
+--   nvim `space g w`   vim.ui.select (nvim/lua/config/host.lua)
+-- Switching the app's session from the CLI needs Remote Control (README.md).
 
 --- The repo's worktrees as `{ path, branch?, detached }`, main checkout first.
 local function git_worktrees(cwd)
-	local r, err = rex.exec({ "git", "worktree", "list", "--porcelain" }, { cwd = cwd, timeout = 5 })
-	if r == nil then
-		error(err, 0)
-	end
+	local r = must(rex.exec({ "git", "worktree", "list", "--porcelain" }, { cwd = cwd, timeout = 5 }))
 	if not r.ok then
 		error("not a Git repository: " .. cwd, 0)
 	end
@@ -617,12 +549,7 @@ local function session_panes(session_id, own_session_id)
 			local p = rex.block.call(T, "process", { session_id = session_id, block_id = b.block_id })
 			local fg = p and p.foreground
 			if fg and fg.cwd then
-				local n = fg.script or fg.argv0 or fg.name or ""
-				table.insert(panes, {
-					window_id = w.window_id,
-					dir = fg.cwd,
-					program = n:gsub("^%-", ""):match("[^/]+$"),
-				})
+				table.insert(panes, { window_id = w.window_id, dir = fg.cwd, program = program_name(fg) })
 			end
 		end
 	end
@@ -696,14 +623,10 @@ rex.action({
 		local open = worktree_sessions(list, ctx.session_id)[target.path]
 		local id, window_id = open and open.session_id, open and open.window_id
 		if id == nil then
-			local r, err = rex.call("session.create", {
+			id = must(rex.call("session.create", {
 				label = target.branch or target.path:match("[^/]+$"),
 				initial_windows = { { window_label = "Vim", layout = dev_layout(target.path) } },
-			})
-			if not r then
-				error(err, 0)
-			end
-			id = r.session_id
+			})).session_id
 		end
 		if args.select ~= false then
 			rex.client.queue("session.select", { session_id = id, window_id = window_id })
@@ -719,8 +642,10 @@ rex.action({
 	title = "Worktrees…",
 	category = "Worktrees",
 	run = function(ctx)
-		popup(ctx, { "sh", CONFIG_DIR .. "/scripts/worktree-pick.sh" }, 0.6, 0.5)
+		local label = "popup:worktrees"
+		if not toggle_minimized(active_window(), label) then
+			open_float(ctx, { "sh", CONFIG_DIR .. "/scripts/worktree-pick.sh" }, 0.85, 0.75, label)
+		end
 	end,
 })
-rex.bind(H .. "w", "worktree_picker")
 rex.bind("ctrl+alt+w", "worktree_picker")

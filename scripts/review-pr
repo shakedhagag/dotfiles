@@ -5,21 +5,17 @@
 #   review-pr 4718
 #   review-pr https://github.com/frame-rnd/frame/pull/4718
 #   review-pr https://github.com/frame-rnd/frame/pull/4718/changes/<from>..<to>   # only that range
+#   review-pr 4718 only frontend   # extra words narrow the review's scope
+#   review-pr --worktree 4718      # only create the worktree, print its path
 #   review-pr --prune     # only remove worktrees of merged/closed PRs
-#
-# Reuses the worktree already on the PR branch, or creates
-# ~/worktrees/frame/pr-<N>/frame via `wt switch` and runs the `pre-start`
-# hooks. Skips PRs where you already have a pending review.
-# Log: ~/frame-scratch/pr-reviews/<N>.log
-#
-# Every run first prunes ~/worktrees/frame/pr-*/frame whose PR is merged or
-# closed, when the worktree is clean and its commits are pushed. Worktrees
-# outside pr-* are never touched.
 set -euo pipefail
 
 REPO=frame-rnd/frame
 MAIN=~/frame
-[[ $# -eq 1 ]] || { echo "usage: $(basename "$0") <pr-number|pr-url> | --prune" >&2; exit 2; }
+WORKTREE_ONLY=
+[[ "${1:-}" == --worktree ]] && { WORKTREE_ONLY=1; shift; }
+[[ $# -ge 1 ]] || { echo "usage: $(basename "$0") [--worktree] <pr-number|pr-url> [scope...] | --prune" >&2; exit 2; }
+SCOPE="${*:2}"
 CALLER_PWD=$PWD
 cd "$MAIN"
 
@@ -60,7 +56,8 @@ read -r HEAD URL < <(gh pr view "$N" --repo "$REPO" --json headRefName,url -q '"
 TARGET=$URL
 [[ "$1" == */changes/*..* ]] && TARGET=$1
 
-PENDING=$(gh api graphql -F n="$N" -f query='query($n:Int!){repository(owner:"frame-rnd",name:"frame"){pullRequest(number:$n){reviews(states:PENDING,first:10){nodes{viewerDidAuthor}}}}}' \
+PENDING=0
+[[ -n "$WORKTREE_ONLY" ]] || PENDING=$(gh api graphql -F n="$N" -f query='query($n:Int!){repository(owner:"frame-rnd",name:"frame"){pullRequest(number:$n){reviews(states:PENDING,first:10){nodes{viewerDidAuthor}}}}}' \
   -q '[.data.repository.pullRequest.reviews.nodes[] | select(.viewerDidAuthor)] | length')
 if [[ "$PENDING" != 0 ]]; then
   echo "#$N already has your pending review; open it with <Leader>gpr, or discard it with <Leader>gpX first."
@@ -73,13 +70,17 @@ WT=$(wt -C "$MAIN" \
 if ! git -C "$WT" merge --quiet --ff-only "origin/$HEAD" 2>/dev/null; then
   echo "warning: $WT has diverged from origin/$HEAD; reviewing local HEAD" >&2
 fi
+if [[ -n "$WORKTREE_ONLY" ]]; then
+  echo "$WT"
+  exit 0
+fi
 
 mkdir -p ~/frame-scratch/pr-reviews
 LOG=~/frame-scratch/pr-reviews/$N.log
 echo "Reviewing #$N in $WT (log: $LOG)"
 
 cd "$WT"
-if claude -p "Use the pr-review skill on $TARGET" \
+if claude -p "Use the pr-review skill on $TARGET${SCOPE:+ $SCOPE}" \
   --add-dir ~/frame-scratch \
   --allowedTools "Bash(gh:*)" "Bash(git:*)" "Bash(python3:*)" "Bash(mkdir:*)" "Bash(npx @tanstack/intent@latest:*)" \
     Read Grep Glob Write Skill Agent mcp__claude_ai_Atlassian__getJiraIssue \

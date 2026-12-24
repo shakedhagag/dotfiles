@@ -4,15 +4,9 @@
 #
 #   sh scripts/test.sh                  # everything (~10 s)
 #   sh scripts/test.sh host theme       # only test-host.lua and test-theme.lua
-#
-# A test's mode comes from its `-- Run:` header: `-u NONE -l` runs it isolated,
-# anything else runs it inside the full config. test-rex-worktrees.sh needs a
-# live Rex server and is left out. See scripts/README.md.
 set -u
 cd "$(dirname "$0")/.."
 
-# Tests start outside any host; each sets the host it exercises itself. The
-# shell running this is often an agent's Rex or Herdr pane, which must not leak.
 unset REX_SERVER REX_SESSION REX_BLOCK REX_BIN_DIR \
   HERDR_ENV HERDR_PANE_ID HERDR_WORKSPACE_ID HERDR_BIN_PATH
 # Committing with explicit paths hands hooks an absolute GIT_INDEX_FILE. Left
@@ -26,7 +20,7 @@ export TMPDIR
 limit() { if command -v timeout >/dev/null; then timeout 120 "$@"; else "$@"; fi; }
 
 failed=0
-run() { # name, command...
+run() {
   name=$1
   shift
   if out=$(limit "$@" 2>&1); then
@@ -38,7 +32,7 @@ run() { # name, command...
   fi
 }
 
-selected() { # name
+selected() {
   [ -z "$filter" ] && return 0
   for want in $filter; do [ "$1" = "test-$want" ] || [ "$1" = "$want" ] && return 0; done
   return 1

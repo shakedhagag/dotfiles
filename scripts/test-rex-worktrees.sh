@@ -1,9 +1,5 @@
 #!/bin/sh
 # Run (inside Rex, with ~/.config/rex/init.lua loaded): sh scripts/test-rex-worktrees.sh
-# Exercise the `worktrees` / `worktree_open` actions against real git and the
-# running Rex server: a temp repo with a branch worktree and a detached one,
-# sessions whose panes sit in them, and a session renamed the way agents do.
-# Never switches the app (select=false). Cleans up its sessions and repo.
 set -eu
 
 tmp=$(cd "$(mktemp -d)" && pwd -P)
@@ -21,18 +17,15 @@ json() { rex do "$@" --json; }
 repo=$tmp/repo
 git init -q "$repo"
 git -C "$repo" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
-feat_dir=$repo/.worktrees/feat  # nested inside the main checkout, like ~/frame/.worktrees
+feat_dir=$repo/.worktrees/feat
 git -C "$repo" worktree add -q "$feat_dir" -b feat
 git -C "$repo" worktree add -q --detach "$tmp/det"
 git -C "$repo" worktree add -q "$tmp/tabbed" -b tabbed
 
-# A session whose first pane sits in the feat worktree, then renamed.
 feat_session=$(rex new rex-wt-test -c "$feat_dir" --json | jq -r '.session_id')
 sessions="$feat_session"
 rex session rename "$feat_session" renamed-by-agent >/dev/null
 
-# A session that starts outside any worktree and opens `tabbed` in its second
-# tab, the way worktrees end up in tabs of a session you already work in.
 mixed_session=$(rex new rex-wt-mixed -c "$tmp" --json | jq -r '.session_id')
 sessions="$sessions $mixed_session"
 tabbed_window=$(rex window new -s "$mixed_session" Work -c "$tmp/tabbed" --focus=false --json | jq -r '.window_id')

@@ -1,9 +1,7 @@
 {{- if or (eq .chezmoi.os "darwin") (eq .chezmoi.os "linux") -}}
 #!/bin/sh
-# Installs the Homebrew packages listed in .chezmoidata/packages.yaml.
 # chezmoi re-runs this script whenever its rendered content changes, i.e.
-# whenever that list changes. Installs only what is missing (no upgrades).
-# It runs before files are applied, so tools a config depends on exist first.
+# whenever .chezmoidata/packages.yaml changes.
 set -eu
 {{ if eq .chezmoi.os "linux" }}
 # Homebrew on Linux (WSL) lives outside PATH until shellenv runs.
@@ -24,9 +22,9 @@ cask {{ . | quote }}
 {{ end -}}
 EOF
 {{- else }}
-# Linux (WSL): formulae only, no casks. Under WSL, brew can't open /dev/stdin
-# when chezmoi runs the script, so the Brewfile goes through a temp file. A
-# formula without a Linux bottle must not abort `chezmoi apply`.
+# Under WSL, brew can't open /dev/stdin when chezmoi runs the script, so the
+# Brewfile goes through a temp file. A formula without a Linux bottle must not
+# abort `chezmoi apply`.
 brewfile=$(mktemp)
 trap 'rm -f "$brewfile"' EXIT
 cat >"$brewfile" <<'EOF'

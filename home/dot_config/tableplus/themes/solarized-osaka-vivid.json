@@ -1,8 +1,8 @@
 {
-  "name": "Solarized Osaka Vivid",
+  "author": {
+    "name": "Solarized Osaka contributors"
+  },
   "base": "dark",
-  "version": "1.0.0",
-  "author": {"name":"Solarized Osaka contributors"},
   "colors": {
     "AppChartPaletteColor1": "#db302d",
     "AppChartPaletteColor2": "#b28500",
@@ -84,5 +84,7 @@
     "SpatialPreviewPolygonFill2": "#332700",
     "SpatialPreviewPolygonFill3": "#0f3856"
   },
-  "icons": {}
+  "icons": {},
+  "name": "Solarized Osaka Vivid",
+  "version": "1.0.0"
 }

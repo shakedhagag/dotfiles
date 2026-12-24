@@ -1,28 +1,24 @@
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                              ENVIRONMENT SETUP                               ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
+# ── Environment ───────────────────────────────────────────────────────────────
 
-# Increase function nesting limit (prevents starship/zle recursion issues)
+# Starship and zle widgets recurse; fail fast instead of overflowing the stack.
 FUNCNEST=100
 
-# Homebrew
 [[ -f "/opt/homebrew/bin/brew" ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
-# Homebrew on Linux (WSL)
 [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]] && eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 
-# WSL: pbcopy (used by the Ctrl+X C binding and the `C` alias) via Windows' clip
 if [[ -n "$WSL_DISTRO_NAME" ]] && ! (( $+commands[pbcopy] )); then
   pbcopy() { clip.exe; }
 fi
-# WSL: open links (gh auth login, aws sso login, etc.) in Windows Chrome, else
-# the Windows default browser. Through a space-free symlink to chrome.exe:
-# gh splits $BROWSER like a shell, Python's webbrowser runs it verbatim.
+# WSL opens links in Windows Chrome through a space-free symlink: gh splits
+# $BROWSER like a shell, Python's webbrowser runs it verbatim.
 if [[ -n "$WSL_DISTRO_NAME" && -z "$BROWSER" ]]; then
   [[ -x "$HOME/.config/zsh/chrome" ]] && export BROWSER="$HOME/.config/zsh/chrome" || export BROWSER=explorer.exe
 fi
 
-# Default editor
 export EDITOR=nvim
+# A shell that inherits EDITOR=nvim starts in vi keymaps. Select emacs before
+# anything binds a key: bindings go to the keymap active at the time.
+bindkey -e
 
 # Tell Neovim's embedded terminal where relative compiler paths start, even
 # after `cd`. OSC 7 is consumed by Neovim, not printed into the scrollback.
@@ -35,97 +31,66 @@ if [[ -n "$NVIM" ]]; then
   add-zsh-hook precmd _nvim_terminal_cwd
 fi
 
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                                   HISTORY                                    ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
+# ── History ───────────────────────────────────────────────────────────────────
 
 HISTFILE="$HOME/.zhistory"
 HISTSIZE=10000
 SAVEHIST=10000
 
-setopt appendhistory           # Append to history file
-setopt share_history           # Share history between sessions
-setopt hist_ignore_space       # Ignore commands starting with space
-setopt hist_ignore_all_dups    # Remove older duplicates
-setopt hist_save_no_dups       # Don't save duplicates
-setopt hist_find_no_dups       # Don't show duplicates when searching
-setopt hist_expire_dups_first  # Expire duplicates first
-setopt hist_verify             # Show command before executing from history
+setopt appendhistory
+setopt share_history
+setopt hist_ignore_space
+setopt hist_ignore_all_dups
+setopt hist_save_no_dups
+setopt hist_find_no_dups
+setopt hist_expire_dups_first
+setopt hist_verify
 
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                              PLUGIN MANAGER                                  ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
+# ── Plugins ───────────────────────────────────────────────────────────────────
 
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
-
-# Auto-install zinit if missing
 if [[ ! -d "$ZINIT_HOME" ]]; then
   mkdir -p "$(dirname "$ZINIT_HOME")"
   git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
 fi
-
 source "${ZINIT_HOME}/zinit.zsh"
 
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                                  PLUGINS                                     ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
-
-# Syntax highlighting (must load before autosuggestions for proper colors)
+# Must load before autosuggestions for proper colors.
 zinit light zsh-users/zsh-syntax-highlighting
-
-# Completions and suggestions
 zinit light zsh-users/zsh-completions
 zinit light zsh-users/zsh-autosuggestions
-
-# FZF integration for tab completion
 zinit light Aloxaf/fzf-tab
-
-# Shows alias tips when you type a command that has an alias
 zinit light djui/alias-tips
 
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                                COMPLETIONS                                   ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
+# ── Completions ───────────────────────────────────────────────────────────────
 
-# User completions (sesh, etc.)
 fpath=("$HOME/.zsh/completions" $fpath)
 
 autoload -Uz compinit && compinit
 zinit cdreplay -q
 
-# Case-insensitive completion
+# Case-insensitive
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
-
-# Use LS_COLORS for completion coloring
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
-
-# Disable default menu (use fzf-tab instead)
+# fzf-tab replaces the menu
 zstyle ':completion:*' menu no
-
-# FZF-tab previews for cd and zoxide
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -la --icons=always --group-directories-first $realpath'
 zstyle ':fzf-tab:complete:__zoxide_z:*' fzf-preview 'eza -la --icons=always --group-directories-first $realpath'
 
-# Carapace argument completion
 export CARAPACE_BRIDGES='zsh,fish,bash,inshellisense'
 zstyle ':completion:*' format $'\e[2;37mCompleting %d\e[m'
 zstyle ':fzf-tab:complete:terraform:*' disabled-on any
 source <(carapace _carapace)
 
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                               KEY BINDINGS                                   ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
+# ── Key bindings ──────────────────────────────────────────────────────────────
 
-# History navigation
 bindkey '^p' history-search-backward
 bindkey '^n' history-search-forward
 
-# Edit current command in $EDITOR (Ctrl+X, Ctrl+E)
 autoload -Uz edit-command-line
 zle -N edit-command-line
 bindkey '^X^E' edit-command-line
 
-# Clear screen and scrollback (Ctrl+X, L)
 function clear-screen-and-scrollback() {
   echoti civis >"$TTY"
   printf '%b' '\e[H\e[2J\e[3J' >"$TTY"
@@ -135,7 +100,6 @@ function clear-screen-and-scrollback() {
 zle -N clear-screen-and-scrollback
 bindkey '^Xl' clear-screen-and-scrollback
 
-# Copy command buffer to clipboard (Ctrl+X, C)
 function copy-buffer-to-clipboard() {
   echo -n "$BUFFER" | pbcopy
   zle -M "Copied to clipboard"
@@ -143,45 +107,33 @@ function copy-buffer-to-clipboard() {
 zle -N copy-buffer-to-clipboard
 bindkey '^Xc' copy-buffer-to-clipboard
 
-# Git quick bindings
 bindkey -s '^Xgc' 'git commit -m ""\C-b'
 bindkey -s '^Xgp' 'git push origin '
 bindkey -s '^Xgs' 'git status\n'
 bindkey -s '^Xgl' 'git log --oneline -n 10\n'
 
-# Word navigation (Option/Alt + Arrow keys)
-bindkey '^[[1;3D' backward-word  # Option + Left
-bindkey '^[[1;3C' forward-word   # Option + Right
-
-# Line navigation (Cmd + Arrow keys)
+bindkey '^[[1;3D' backward-word   # Option + Left
+bindkey '^[[1;3C' forward-word    # Option + Right
 bindkey '^[[H' beginning-of-line  # Cmd + Left
-bindkey '^[[F' end-of-line
+bindkey '^[[F' end-of-line        # Cmd + Right
 
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                                  ALIASES                                     ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
+# ── Aliases ───────────────────────────────────────────────────────────────────
 
-# General
 alias vim='nvim'
 alias oc='opencode'
 alias c='clear'
 alias pn='pnpm'
 alias reload-zsh="source ~/.zshrc"
 
-# File navigation with FZF
 alias zf='nvim $(fzf -m --preview="bat --color=always {}")'
 alias z='zoxide'
-
-# Eza (better ls)
 alias ls="eza -G -a --icons=always --group-directories-first --git-ignore"
 alias ltree="eza --tree --level=2  --icons --git"
 
-# Navigation
 alias ..='cd ..'
 alias ...='cd ../..'
 alias ....='cd ../../..'
 
-# ── Git ───────────────────────────────────────────────────────────────────────
 alias ga='git add'
 alias gaa='git add --all'
 alias gc='git commit -m'
@@ -200,29 +152,20 @@ alias grb='git rebase'
 alias gm='git merge'
 alias gsta='git stash'
 alias gstp='git stash pop'
-# oxfmt + oxlint on files changed vs HEAD (plus untracked), from the repo root
-# so paths match pnpm's workspace root. Never lints the whole repo by accident.
-alias check-changed='(cd "$(git rev-parse --show-toplevel)" && files=(${(f)"$( { git diff --name-only --diff-filter=d HEAD; git ls-files -o --exclude-standard; } | sort -u)"}) && lintable=(${(M)files:#*.(ts|tsx|js|jsx|mjs|cjs)}) && if (( ! $#files )); then echo "check-changed: nothing changed"; else pnpm exec oxfmt --no-error-on-unmatched-pattern $files && { (( ! $#lintable )) || pnpm exec oxlint $lintable; }; fi)'
 
-# ── Global aliases (pipe shortcuts) ───────────────────────────────────────────
-alias -g J='| jq'      # Pipe to jq
-alias -g C='| pbcopy'  # Copy to clipboard
+# Global aliases: expand anywhere in a command (`cat x.json J`).
+alias -g J='| jq'
+alias -g C='| pbcopy'
 
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                            DIRECTORY HASHES                                  ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
-
-# Usage: cd ~dot, cd ~frm, etc.
+# Named directories: `cd ~dot`, `cd ~frm`
 hash -d dot=~/dotfiles
 hash -d dl=~/Downloads
 hash -d frm=~/frame
 hash -d infra=~/frame-infra/frame/
 
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                                 FUNCTIONS                                    ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
+# ── Functions ─────────────────────────────────────────────────────────────────
 
-# Yazi file manager with directory switching
+# Yazi, then cd to the directory it was left in
 function y() {
   local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
   yazi "$@" --cwd-file="$tmp"
@@ -232,26 +175,18 @@ function y() {
   rm -f -- "$tmp"
 }
 
+# lazygit, then cd to the repo or worktree it was left in
 function lg() {
-    if ! (( $+commands[lazygit] )); then
-        print "${COLOR[RED]}Error:${COLOR[RESET]} 'lazygit' is not installed." >&2
-        return 1
-    fi
-
-    local lg_config_file="${TMPDIR:-/tmp}/lazygit-chdir"
-    LAZYGIT_NEW_DIR_FILE="$lg_config_file" command lazygit "$@"
-
-    if [[ -f "$lg_config_file" ]]; then
-        local target_dir=$(cat "$lg_config_file")
-        if [[ -d "$target_dir" && "$target_dir" != "$PWD" ]]; then
-            cd "$target_dir"
-            print "${COLOR[GREEN]}:: Switched to:${COLOR[RESET]} $target_dir"
-        fi
-        rm -f "$lg_config_file"
-    fi
+  local tmp="$(mktemp -t "lazygit-chdir.XXXXXX")" target
+  LAZYGIT_NEW_DIR_FILE="$tmp" command lazygit "$@"
+  target="$(<"$tmp")"
+  rm -f -- "$tmp"
+  if [[ -d "$target" && "$target" != "$PWD" ]]; then
+    builtin cd -- "$target"
+    print ":: Switched to: $target"
+  fi
 }
 
-# Function with feedback
 function bup() {
   echo "📦 Updating Homebrew..."
   brew update
@@ -263,71 +198,60 @@ function bup() {
   brew doctor
 }
 
-# Functions shared with lazygit's `:` prompt and custom commands
-# (wired up via os.shellFunctionsFile in ~/.config/lazygit/config.yml).
-# Holds worktree-setup, link-worktree-zed and a pn function.
+# oxfmt + oxlint on the files changed vs HEAD plus untracked ones, from the repo
+# root so paths match pnpm's workspace root.
+function check-changed() (
+  cd "$(git rev-parse --show-toplevel)" || return
+  files=(${(f)"$({ git diff --name-only --diff-filter=d HEAD; git ls-files -o --exclude-standard; } | sort -u)"})
+  if (( ! $#files )); then
+    echo "check-changed: nothing changed"
+    return
+  fi
+  pnpm exec oxfmt --no-error-on-unmatched-pattern $files || return
+  lintable=(${(M)files:#*.(ts|tsx|js|jsx|mjs|cjs)})
+  (( ! $#lintable )) || pnpm exec oxlint $lintable
+)
+
+# Shared with lazygit's `:` prompt and custom commands (os.shellFunctionsFile).
 source "$HOME/.config/zsh/lazygit-functions.zsh"
 
 # Machine-local work functions, kept out of this public repo.
 [[ -f "$HOME/.config/zsh/frame-functions.zsh" ]] && source "$HOME/.config/zsh/frame-functions.zsh"
 
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                                   PATH                                       ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
+# ── PATH ──────────────────────────────────────────────────────────────────────
 
-# GNU Make (use GNU make instead of macOS make)
-export PATH="/opt/homebrew/opt/make/libexec/gnubin:$PATH"
-
-# Bun
 export BUN_INSTALL="$HOME/.bun"
-export PATH="$BUN_INSTALL/bin:$PATH"
-
-# pnpm
 export PNPM_HOME="$HOME/.local/share/pnpm"
-case ":$PATH:" in
-  *":$PNPM_HOME/bin:"*) ;;
-  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
-esac
-# pnpm end
 
-# Local binaries (CodeRabbit CLI, etc.)
-export PATH="$HOME/.local/bin:$PATH"
+typeset -U path  # re-adding an entry moves it instead of duplicating it
+path=(
+  "$HOME/.local/bin"
+  "$PNPM_HOME/bin"
+  "$BUN_INSTALL/bin"
+  /opt/homebrew/opt/make/libexec/gnubin  # GNU make as `make`
+  $path
+)
 
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                              SHELL INTEGRATIONS                              ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
+# ── Tools and prompt ──────────────────────────────────────────────────────────
 
-# Node version manager
 (( $+commands[fnm] )) && eval "$(fnm env --use-on-cd)"
 
-# FZF colors: Solarized Osaka, matching Neovim (generated by scripts/gen-themes.lua)
 export FZF_DEFAULT_OPTS_FILE="$HOME/.config/fzf/fzfrc"
-# FZF keybindings and completion (guard: re-running stacks zle wrappers)
+# Guard: re-running stacks zle wrappers.
 (( $+functions[fzf-history-widget] )) || eval "$(fzf --zsh)"
 
-# Zoxide (smart cd)
 eval "$(zoxide init --cmd cd zsh)"
 
-# Worktrunk (git worktree manager)
-if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
+(( $+commands[wt] )) && eval "$(command wt config shell init zsh)"
 
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                                   PROMPT                                     ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
-
-# ── Starship prompt ───────────────────────────────────────────────────────────
-# Must init before atuin to prevent zle-keymap-select recursion.
-# Guards matter: each re-init wraps the same zle widgets again, and every
-# reload-zsh deepens the chain until FUNCNEST explodes (the double-ESC error).
+# Must init before atuin to prevent zle-keymap-select recursion. Guarded because
+# each reload-zsh would wrap the same widgets again until FUNCNEST trips.
 (( $+functions[starship_zle-keymap-select] )) || eval "$(starship init zsh)"
 
-# ── Rex shell integration ─────────────────────────────────────────────────────
-# What Ghostty's `shell-integration = zsh` used to send, for Rex
-# (TERM_PROGRAM=rex): OSC 133 prompt/command marks (prompt jumping, and Rex
-# clears stale program status at each prompt) and OSC 7 cwd (Rex knows each
-# pane's directory). Skipped inside Neovim's :terminal, which gets its own OSC 7
-# above. After starship so the prompt-end mark follows starship's prompt; the
-# PROMPT guard keeps reload-zsh from appending it twice.
+# The marks Ghostty's `shell-integration = zsh` sends, for Rex: OSC 133 around
+# prompts and commands, OSC 7 for the directory. Skipped in Neovim's :terminal,
+# which sends its own OSC 7 above. After starship, so the prompt-end mark
+# follows its prompt.
 if [[ $TERM_PROGRAM == rex && -z "$NVIM" ]]; then
   autoload -Uz add-zsh-hook
   _rex_precmd() {
@@ -344,28 +268,19 @@ if [[ $TERM_PROGRAM == rex && -z "$NVIM" ]]; then
   [[ $PROMPT == *'133;B'* ]] || PROMPT="${PROMPT}%{"$'\e]133;B\a'"%}"
 fi
 
-# ── Atuin (shell history) ─────────────────────────────────────────────────────
 (( $+functions[_atuin_search] )) || eval "$(atuin init zsh)"
 
-# EDITOR=nvim makes zsh 5.9 default to vi keymaps; force emacs-style editing so
-# ESC never flips into vi normal mode (which triggers the keymap widgets above).
-bindkey -e
-
-# ── Bun completions ───────────────────────────────────────────────────────────
 [[ -s "$HOME/.bun/_bun" ]] && source "$HOME/.bun/_bun"
 
-# Pi
-export PATH="/Users/shakedhagag/.local/share/fnm/node-versions/v24.12.0/installation/bin:$PATH"
+# `pi` is installed only in this fnm node version.
+path=("$HOME/.local/share/fnm/node-versions/v24.12.0/installation/bin" $path)
 
-# Vite+ bin (https://viteplus.dev)
-[[ -f "$HOME/.vite-plus/env" ]] && . "$HOME/.vite-plus/env"
+[[ -f "$HOME/.vite-plus/env" ]] && source "$HOME/.vite-plus/env"
 
 # pnpm script completions for the frame monorepo (installed by frm)
-[ -f "$HOME/.local/share/frm/completions/pnpm.zsh" ] && source "$HOME/.local/share/frm/completions/pnpm.zsh"
+[[ -f "$HOME/.local/share/frm/completions/pnpm.zsh" ]] && source "$HOME/.local/share/frm/completions/pnpm.zsh"
 
-# mise (per-project tool versions)
 (( $+commands[mise] )) && eval "$(mise activate zsh)"
 
-
-# Added by Antigravity CLI installer
-export PATH="/Users/shakedhagag/.local/bin:$PATH"
+# Ahead of everything the tools above prepended.
+path=("$HOME/.local/bin" $path)

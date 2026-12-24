@@ -1,13 +1,9 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
-# Powerline segments in Solarized Osaka, after starship's catppuccin-powerline
-# preset: OS and shell, directory, git, languages, then the last command's
-# duration and exit code; cloud and clock sit at the right edge, pushed there
-# by `$fill` (zsh draws `right_format` on the input line, not this one).
-# The input line is the second line.
-# Segments alternate two dark background tones (base03, raised) and carry
-# the accent in their text, like Neovim's statusline and tab bar.
-# A segment with nothing to show collapses and leaves its two arrows touching.
+# Powerline segments that alternate two dark backgrounds (base03, raised) and
+# carry the accent in their text. An empty segment collapses, leaving its two
+# arrows touching. `$fill` pushes cloud and clock to the right edge, because zsh
+# draws `right_format` on the input line, not this one.
 format = """
 [](raised)\
 $os\
@@ -55,21 +51,17 @@ Debian = "󰣚 "
 Linux = "󰌽 "
 
 [shell]
-# Tag PowerShell prompts on Windows ("pwsh"), so they can't be mistaken for zsh
-# in WSL: both share this config and look identical otherwise. zsh's indicator
-# is empty, so macOS and WSL prompts are unchanged.
+# Tags PowerShell on Windows, which otherwise looks identical to zsh in WSL.
 disabled = false
 zsh_indicator = ""
-# The trailing space lives in the indicator: a `( )` group around the format
-# renders nothing even in PowerShell, and a space in the format would leave a
-# stray one in zsh.
+# The trailing space belongs here: in `format` it would leave a stray one in zsh.
 pwsh_indicator = "pwsh "
 powershell_indicator = "pwsh "
 format = '[$indicator]($style)'
 style = "bold bg:raised fg:orange"
 
 [directory]
-# Render full ~/ paths (not repo-relative) so substitutions match
+# Full ~/ paths, so the substitutions below match
 truncate_to_repo = false
 truncation_length = 6
 style = "bold bg:base03 fg:blue"
@@ -81,17 +73,10 @@ success_symbol = '[➜ ](bold green)'
 error_symbol = '[➜ ](bold red)'
 
 [directory.substitutions]
-# Order matters. Substitutions are literal, no regex, and starship applies them
-# in the order written, so each one can match an earlier one's output. List the
-# longest prefix first or a shorter rule eats it.
-#   '~/frame' before '~/frame-infra'  -> "frm-infra" instead of "infr"
-#   '~/worktrees' before '~/worktrees/frame' -> "wt/frame/..." instead of "wt/..."
+# Applied literally and in this order, so put the longest prefix first.
 '~/frame-infra' = 'infr'
 '~/frame' = 'frm'
-# herdr lays worktrees out as ~/worktrees/<repo>/<slug>/<repo>, so the repo name
-# appears twice. Collapsing the prefix through the first one gives
-# ~/worktrees/frame/seconday/frame -> wt/seconday/frame
-# Add a sibling line per repo (longest-first) to shorten another repo's worktrees.
+# ~/worktrees/frame/<slug>/frame -> wt/<slug>/frame
 '~/worktrees/frame' = 'wt'
 '~/worktrees' = 'wt'
 
@@ -100,7 +85,6 @@ symbol = ""
 style = "bg:raised fg:green"
 format = '[ $symbol $branch(:$remote_branch) ]($style)'
 
-# Compact git state: ahead/behind, conflicts, dirty counts
 [git_status]
 style = "bg:raised fg:green"
 format = '([ \[$ahead_behind$conflicted$modified$staged\] ]($style))'
@@ -142,13 +126,10 @@ style = "bg:raised fg:yellow"
 format = '[ $symbol($profile)(\($region\)) ]($style)'
 region_aliases = { "us-east-1" = "ue1" }
 
-# Kubernetes context (only renders when a kubeconfig/context exists)
 [kubernetes]
 disabled = false
 style = "bg:raised fg:yellow"
 format = '[ $symbol$context ]($style)'
-# Shorten ugly ARN-style contexts here, e.g.
-# context_aliases = { "arn:aws:eks:us-east-1:123:cluster/prod" = "prod" }
 
 [docker_context]
 disabled = true
@@ -159,36 +140,26 @@ time_format = '%H:%M'
 style = "bg:base03 fg:base0"
 format = '[  $time ]($style)'
 
-# Long-running command timer
 [cmd_duration]
 min_time = 1000
 style = "yellow"
 format = '[󰔟 $duration ]($style)'
 
-# Show exit code when a command fails
 [status]
 disabled = false
 style = "bold red"
 symbol = '✗ '
 format = '[$symbol$status]($style)'
 
-# solarized-osaka.nvim's default palette, as Neovim sets it up
-# (home/dot_config/nvim/plugin/40_plugins.lua); base04 is the background.
+# Copied from solarized-osaka.nvim's default palette.
 [palettes.solarized_osaka]
-base04 = "#00141a"
 base03 = "#002c38"
-base02 = "#063540"
-# Not in the plugin: base02 lightened to 20%, so segments next to base03 read
-# as separate blocks.
+# Not in the plugin: base02 lightened, to stand apart from base03.
 raised = "#0f4857"
-base01 = "#576d74"
 base0 = "#9eabac"
-base2 = "#ede7d3"
 yellow = "#b28500"
 orange = "#c94c16"
 red = "#db302d"
-magenta = "#d23681"
-violet = "#6d71c4"
 blue = "#268bd3"
 cyan = "#29a298"
 green = "#849900"

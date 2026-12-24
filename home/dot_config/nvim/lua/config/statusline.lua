@@ -7,16 +7,14 @@ local highlight = function(group, text) return '%#' .. group .. '#' .. escape(te
 
 local relative_to = function(path, directory)
   local prefix = directory == '/' and '/' or directory .. '/'
-  if path:sub(1, #prefix) == prefix then return path:sub(#prefix + 1) end
+  if vim.startswith(path, prefix) then return path:sub(#prefix + 1) end
 end
 
--- Keep the filename intact. Collapse middle directories only when space is tight.
+-- Collapses the middle directories first and never the filename.
 local shorten = function(path, budget)
   if vim.fn.strdisplaywidth(path) <= budget then return path end
   local parts = vim.split(path, '/', { plain = true })
-  if #parts > 3 then
-    path = table.concat({ parts[1], '…', parts[#parts - 1], parts[#parts] }, '/')
-  end
+  if #parts > 3 then path = table.concat({ parts[1], '…', parts[#parts - 1], parts[#parts] }, '/') end
   if vim.fn.strdisplaywidth(path) > budget then
     local directory, filename = path:match('^(.*)/([^/]+)$')
     if directory then path = vim.fn.pathshorten(directory) .. '/' .. filename end
@@ -35,7 +33,7 @@ M.pretty_path = function()
     path = vim.fn.fnamemodify(name, ':t')
   else
     local cwd = vim.fn.getcwd()
-    -- Mini already tracks the worktree root. No filesystem/git calls on redraw.
+    -- From 'mini.git', so a redraw makes no filesystem or Git calls.
     local root = (vim.b.minigit_summary or {}).root or cwd
     path = relative_to(name, cwd) or relative_to(name, root) or vim.fn.fnamemodify(name, ':~')
     if root ~= cwd then root_label = '󱉭 ' .. vim.fs.basename(root) end
@@ -72,75 +70,91 @@ local diff = function()
   return table.concat(parts, ' ')
 end
 
+local diagnostics = function()
+  -- stylua: ignore
+  local signs = {
+    ERROR = '%#DiagnosticError# ', WARN = '%#DiagnosticWarn# ',
+    INFO = '%#DiagnosticInfo# ', HINT = '%#DiagnosticHint#󰌵 ',
+  }
+  return vim.trim(MiniStatusline.section_diagnostics({ trunc_width = 80, icon = '', signs = signs }))
+end
+
+local recording = function()
+  local register = vim.fn.reg_recording()
+  return register ~= '' and highlight('DiagnosticWarn', '󰑋 @' .. register) or ''
+end
+
+local branch = function()
+  if MiniStatusline.is_truncated(70) then return '' end
+  local git = vim.b.minigit_summary or {}
+  local head = git.head_name or ''
+  if head == 'HEAD' then return (git.head or 'HEAD'):sub(1, 7) end
+  return head
+end
+
+-- Each Powerline arrow takes the previous fill as foreground and the next one as
+-- background.
+local mode_and_branch = function(mode, mode_hl)
+  local mode_group = mode_hl:gsub('MiniStatusline', 'ConfigStatusline')
+  local head = branch()
+  local text = highlight(mode_group, ' ' .. mode:upper() .. ' ')
+  if head == '' then return text .. highlight(mode_group .. 'ToFilename', '') end
+  return text
+    .. highlight(mode_group .. 'ToBranch', '')
+    .. highlight('ConfigStatuslineBranch', '  ' .. head .. ' ')
+    .. highlight('ConfigStatuslineBranchToFilename', '')
+end
+
 M.active = function()
   if disabled[vim.bo.filetype] then return '' end
-  local status = MiniStatusline
-  local mode, mode_hl = status.section_mode({ trunc_width = 100 })
-  local git = vim.b.minigit_summary or {}
-  local branch = git.head_name or ''
-  if branch == 'HEAD' then branch = (git.head or 'HEAD'):sub(1, 7) end
-  branch = branch ~= '' and not status.is_truncated(70) and ' ' .. branch or ''
-  -- Adjacent Powerline cells: each arrow uses the previous fill as foreground
-  -- and the next fill as background. Keep these outside combine_groups padding.
-  local mode_group = mode_hl:gsub('MiniStatusline', 'ConfigStatusline')
-  local left = highlight(mode_group, ' ' .. mode:upper() .. ' ')
-    .. highlight(mode_group .. (branch ~= '' and 'ToBranch' or 'ToFilename'), '')
-  if branch ~= '' then
-    left = left .. highlight('ConfigStatuslineBranch', ' ' .. branch .. ' ')
-      .. highlight('ConfigStatuslineBranchToFilename', '')
-  end
-  local recording = vim.fn.reg_recording()
-  recording = recording ~= '' and highlight('DiagnosticWarn', '󰑋 @' .. recording) or ''
-  local diagnostics = vim.trim(status.section_diagnostics({ trunc_width = 80, icon = '',
-    signs = {
-      ERROR = '%#DiagnosticError# ', WARN = '%#DiagnosticWarn# ',
-      INFO = '%#DiagnosticInfo# ', HINT = '%#DiagnosticHint#󰌵 ',
-    },
-  }))
-
-  return status.combine_groups({
-    left,
+  local mode, mode_hl = MiniStatusline.section_mode({ trunc_width = 100 })
+  return MiniStatusline.combine_groups({
+    mode_and_branch(mode, mode_hl),
     '%<',
     { hl = 'MiniStatuslineFilename', strings = { M.pretty_path() } },
     '%=',
-    { hl = 'MiniStatuslineFileinfo', strings = { recording, diagnostics, diff() } },
+    { hl = 'MiniStatuslineFileinfo', strings = { recording(), diagnostics(), diff() } },
     { hl = 'MiniStatuslineFileinfo', strings = { '%p%%' } },
     { hl = mode_hl, strings = { '%l:%2v' } },
   })
 end
 
+local set_highlights = function()
+  local get = function(name) return vim.api.nvim_get_hl(0, { name = name, link = false }) end
+  local set = function(name, val) vim.api.nvim_set_hl(0, 'ConfigStatusline' .. name, val) end
+  local base, normal = get('MiniStatuslineFilename'), get('Normal')
+  local branch_bg = normal.fg or base.fg
+  local text = normal.bg or 0x282c34
+
+  -- stylua: ignore
+  local mode_colors = {
+    Normal = 'Function', Insert = 'String', Visual = 'Statement',
+    Replace = 'DiagnosticError', Command = 'DiagnosticWarn', Other = 'Special',
+  }
+  for mode, color in pairs(mode_colors) do
+    local fill = get(color).fg or get('MiniStatuslineMode' .. mode).bg or branch_bg
+    set('Mode' .. mode, { fg = text, bg = fill })
+    set('Mode' .. mode .. 'ToBranch', { fg = fill, bg = branch_bg })
+    set('Mode' .. mode .. 'ToFilename', { fg = fill, bg = base.bg })
+  end
+  set('Branch', { fg = text, bg = branch_bg })
+  set('BranchToFilename', { fg = branch_bg, bg = base.bg })
+
+  set('Root', { fg = get('Special').fg, bg = base.bg })
+  set('Directory', { fg = get('Comment').fg or base.fg, bg = base.bg })
+  set('Filename', { fg = base.fg, bg = base.bg, bold = true })
+  set('Modified', { fg = get('MatchParen').fg or get('DiagnosticWarn').fg, bg = base.bg, bold = true })
+end
+
 M.setup = function()
   require('mini.statusline').setup({ content = { active = M.active } })
-  local highlights = function()
-    local get = function(name) return vim.api.nvim_get_hl(0, { name = name, link = false }) end
-    local base, comment, modified = get('MiniStatuslineFilename'), get('Comment'), get('MatchParen')
-    local normal = get('Normal')
-    local branch_bg = normal.fg or base.fg
-    local text = normal.bg or 0x282c34
-    vim.api.nvim_set_hl(0, 'ConfigStatuslineBranch', { fg = text, bg = branch_bg })
-    vim.api.nvim_set_hl(0, 'ConfigStatuslineBranchToFilename', { fg = branch_bg, bg = base.bg })
-    for mode, color in pairs({
-      Normal = 'Function', Insert = 'String', Visual = 'Statement',
-      Replace = 'DiagnosticError', Command = 'DiagnosticWarn', Other = 'Special',
-    }) do
-      local fill = get(color).fg or get('MiniStatuslineMode' .. mode).bg or branch_bg
-      local group = 'ConfigStatuslineMode' .. mode
-      vim.api.nvim_set_hl(0, group, { fg = text, bg = fill })
-      vim.api.nvim_set_hl(0, group .. 'ToBranch', { fg = fill, bg = branch_bg })
-      vim.api.nvim_set_hl(0, group .. 'ToFilename', { fg = fill, bg = base.bg })
-    end
-    vim.api.nvim_set_hl(0, 'ConfigStatuslineDirectory', { fg = comment.fg or base.fg, bg = base.bg })
-    vim.api.nvim_set_hl(0, 'ConfigStatuslineFilename', { fg = base.fg, bg = base.bg, bold = true })
-    vim.api.nvim_set_hl(0, 'ConfigStatuslineModified', { fg = modified.fg or get('DiagnosticWarn').fg, bg = base.bg, bold = true })
-    vim.api.nvim_set_hl(0, 'ConfigStatuslineRoot', { fg = get('Special').fg, bg = base.bg })
-  end
   local group = vim.api.nvim_create_augroup('config-statusline', { clear = true })
-  vim.api.nvim_create_autocmd('ColorScheme', { group = group, callback = highlights })
+  vim.api.nvim_create_autocmd('ColorScheme', { group = group, callback = set_highlights })
   vim.api.nvim_create_autocmd({ 'RecordingEnter', 'RecordingLeave' }, {
     group = group,
     callback = vim.schedule_wrap(function() vim.cmd.redrawstatus() end),
   })
-  highlights()
+  set_highlights()
 end
 
 return M

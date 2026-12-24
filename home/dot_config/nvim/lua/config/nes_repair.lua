@@ -1,20 +1,7 @@
--- ┌──────────────────────────────────────────────┐
--- │ Next Edit Suggestions: repair a bad range    │
--- └──────────────────────────────────────────────┘
---
--- Copilot's `textDocument/copilotInlineEdit` sometimes returns a range that
--- does not match its text: the text rewrites code past the range end (or
--- before its start), or drops a closing bracket the range covers. Applied as
--- sent, the old tail survives next to the new one: `>` or `}` doubled,
--- missing, or whole blocks repeated. VS Code diffs a suggestion against the
--- file before applying it, so it never shows these; sidekick applies the
--- range verbatim.
---
--- `M.edit()` runs on each edit before sidekick sees it ('plugin/45_sidekick.lua').
--- Only when the edit as sent would leave tree-sitter errors, it tries nearby
--- ranges where the text overlaps the code around it, and keeps the one that
--- parses with the fewest errors (strictly fewer than as sent). With no parser
--- for the buffer, or no better range, the edit is left untouched.
+-- Copilot's next edits sometimes carry a range that does not match their text,
+-- so applying one doubles or drops brackets, or repeats whole blocks. When an
+-- edit would leave tree-sitter errors, try nearby ranges where its text overlaps
+-- the code around it, and keep the one that parses with the fewest errors.
 
 local M = {}
 
@@ -23,14 +10,13 @@ local MIN_DISTANT = 20
 -- How far past the range ends to look for overlap, in bytes.
 local WINDOW = 4000
 
---- Number of ERROR and MISSING nodes under `node`.
 ---@param node TSNode
 ---@return integer
-M.count_errors = function(node)
+local function count_errors(node)
   if not node:has_error() then return 0 end
   local n = (node:type() == 'ERROR' or node:missing()) and 1 or 0
   for child in node:iter_children() do
-    n = n + M.count_errors(child)
+    n = n + count_errors(child)
   end
   return n
 end
@@ -44,7 +30,7 @@ local errors_in = function(src, lang)
   if not (ok and parser) then return nil end
   local ok_parse, trees = pcall(parser.parse, parser)
   if not (ok_parse and trees and trees[1]) then return nil end
-  return M.count_errors(trees[1]:root())
+  return count_errors(trees[1]:root())
 end
 
 --- Errors in buffer `buf`, or nil when it has no parser.
@@ -54,7 +40,7 @@ M.buf_errors = function(buf)
   local ok, parser = pcall(vim.treesitter.get_parser, buf)
   if not (ok and parser) then return nil end
   local tree = parser:parse()[1]
-  return tree and M.count_errors(tree:root()) or nil
+  return tree and count_errors(tree:root()) or nil
 end
 
 --- Candidate start offsets (0-based, into `src`) for replacing `text` at `[s, e)`.
@@ -128,7 +114,7 @@ end
 ---@param text string
 ---@param lang string
 ---@return integer?, integer?
-M.range = function(src, s, e, text, lang)
+local best_range = function(src, s, e, text, lang)
   local apply = function(a, b) return src:sub(1, a) .. text .. src:sub(b + 1) end
   local base = errors_in(apply(s, e), lang)
   if base == nil or base == 0 then return nil end
@@ -193,7 +179,7 @@ M.edit = function(edit, enc)
 
   local s = to_offset(lines, starts, edit.range.start, enc)
   local e = to_offset(lines, starts, edit.range['end'], enc)
-  local new_s, new_e = M.range(src, s, e, edit.text, lang)
+  local new_s, new_e = best_range(src, s, e, edit.text, lang)
   if not new_s then return false end
   edit.range = { start = to_pos(lines, starts, new_s, enc), ['end'] = to_pos(lines, starts, new_e, enc) }
   return true

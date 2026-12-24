@@ -1,29 +1,11 @@
--- ┌──────────────────────────────────────────────┐
--- │ Insert-mode completion: accept keys and the  │
--- │ guarded reach into plugin internals          │
--- └──────────────────────────────────────────────┘
---
--- Two completion sources share Insert mode: the 'mini.completion' popup menu
--- and the built-in `vim.lsp.inline_completion` ghost text (enabled per buffer
--- on `LspAttach` in 'plugin/40_plugins.lua'). Everything that arbitrates
--- between them, or patches either one, is here:
---
--- - `map_keys()`             every Insert-mode accept key, as 'mini.keymap'
---                            multi-step mappings (`:h MiniKeymap.map_multistep()`).
---                            Call after `require('mini.keymap').setup()`.
--- - `patch_mini(MiniCompletion, { doc = fn })`
---                            drop 'mini.completion' edits and commands for LSP
---                            clients that already stopped, and pass item docs
---                            through `doc` (if given).
---
--- Both reach plugin internals through `debug.getupvalue`. Each lookup fails
--- soft: after a plugin update it finds nothing and patches nothing.
+-- Two sources share Insert mode: the 'mini.completion' popup menu and the
+-- `vim.lsp.inline_completion` ghost text. What arbitrates between them, or
+-- patches either one, is here.
 
 local M = {}
 
--- Ghost text =================================================================
-
---- Upvalue `name` of function `fn`, if it is a table.
+--- Upvalue `name` of function `fn`, if it is a table. Nil when an update renamed
+--- it, so the patches below turn into no-ops.
 local upvalue = function(fn, name)
   for i = 1, 20 do
     local key, value = debug.getupvalue(fn, i)
@@ -32,9 +14,8 @@ local upvalue = function(fn, name)
   end
 end
 
--- Accept the shown suggestion through `on_accept`, closing an unselected popup
--- menu first. `false` (nothing shown, or `get()` failed) lets the multi-step
--- mapping move on to its next step: a broken server must never break `<Tab>`.
+-- Closes an unselected popup menu first. `false` moves the multi-step mapping on
+-- to its next step, also on an error: a broken server must not break `<Tab>`.
 local accept_with = function(on_accept)
   local pum = vim.fn.pumvisible() == 1
   local ok, accepted = pcall(vim.lsp.inline_completion.get, { on_accept = on_accept })
@@ -42,16 +23,14 @@ local accept_with = function(on_accept)
   return pum and '<C-e>' or ''
 end
 
---- `on_accept` that shrinks the item to its next word (Zed: `alt-tab`,
---- editor::AcceptNextWordEditPrediction).
+--- `on_accept` that shrinks the item to its next word.
 local next_word = function(item)
   local ins = item.insert_text
   local text = type(ins) == 'table' and ins.value or ins
   if type(text) ~= 'string' or text == '' then return item end
 
-  -- `item.insert_text` starts at `item.range` (often column 0 of the line), so
-  -- keep the prefix already before the cursor and slice one word from the
-  -- ghost-text suffix after it.
+  -- The text starts at `item.range`, often column 0, so it includes what is
+  -- already before the cursor.
   local prefix_len = 0
   if item.range then
     local start_row, start_col = item.range:to_extmark()
@@ -67,10 +46,8 @@ local next_word = function(item)
     insert_text = type(ins) == 'table' and vim.tbl_extend('force', ins, { value = new_text }) or new_text,
   })
 
-  -- More ghost text left: put the suggestion back with its range end moved to
-  -- the new cursor, so rapid presses keep stepping word by word instead of
-  -- waiting for a new server response. The shown suggestion lives in the
-  -- private `Completor` (an upvalue of `get()`).
+  -- Put the rest back with its range end at the new cursor, so rapid presses
+  -- step word by word instead of waiting for a new server response.
   if #chunk < #suffix then
     local buf, full, range = vim.api.nvim_get_current_buf(), vim.deepcopy(ins), item.range
     vim.schedule(function()
@@ -99,37 +76,30 @@ local always = function() return true end
 local ghost_text = { condition = always, action = function() return accept_with(nil) end }
 local ghost_word = { condition = always, action = function() return accept_with(next_word) end }
 
--- An item the user already highlighted keeps the menu cycling.
 local pmenu_selected_next = {
   condition = function() return vim.fn.pumvisible() == 1 and vim.fn.complete_info({ 'selected' }).selected ~= -1 end,
   action = function() return '<C-n>' end,
 }
 
+--- Call after `require('mini.keymap').setup()`.
 M.map_keys = function()
   local map = MiniKeymap.map_multistep
-  -- `<Tab>`: cycle a menu with a selection > accept ghost text > select the
-  -- first menu item > literal `<Tab>`.
   map('i', '<Tab>', { pmenu_selected_next, ghost_text, 'pmenu_next' })
   map('i', '<S-Tab>', { 'pmenu_prev' })
-  -- `<CR>` accepts the selected item, else respects 'mini.pairs'.
   map('i', '<CR>', { 'pmenu_accept', 'minipairs_cr' })
   map('i', '<BS>', { 'minipairs_bs' })
-  -- Ghost text one word per press: Option+Tab, or `<C-l>`, which jumps to the
-  -- next tabstop first while a 'mini.snippets' session is active. Both are
-  -- global so a snippet session can take `<C-l>` over and give it back.
+  -- Global, so a 'mini.snippets' session can take `<C-l>` over and give it back.
   map('i', '<M-Tab>', { ghost_word })
   map('i', '<C-l>', { 'minisnippets_next', ghost_word })
 end
 
--- mini.completion ============================================================
-
--- Accepting an item can apply edits or run a command on the client that
--- produced it. If that client stopped since (LSP restart, `:LspStop`, crash,
--- branch switch), 'mini.completion' throws. Its helpers live in the private
--- `H` table, an upvalue of `completefunc_lsp`.
-M.patch_mini = function(MiniCompletion, opts)
+--- Accepting an item from an LSP client that has stopped since makes
+--- 'mini.completion' throw: drop its edits and commands instead. Also pass the
+--- lines of item docs through `map_doc`.
+---@param map_doc fun(lines: string[]): string[]
+M.patch_mini = function(map_doc)
   local H = upvalue(MiniCompletion.completefunc_lsp, 'H')
-  if not H then return false end
+  if not H then return end
 
   local live = function(client_id) return client_id == nil or vim.lsp.get_client_by_id(client_id) ~= nil end
   for _, name in ipairs({ 'apply_text_edits', 'exec_command' }) do
@@ -142,10 +112,9 @@ M.patch_mini = function(MiniCompletion, opts)
   end
 
   local normalize_item_doc = H.normalize_item_doc
-  if opts and opts.doc and type(normalize_item_doc) == 'function' then
-    H.normalize_item_doc = function(...) return opts.doc(normalize_item_doc(...)) end
+  if type(normalize_item_doc) == 'function' then
+    H.normalize_item_doc = function(...) return map_doc(normalize_item_doc(...)) end
   end
-  return true
 end
 
 return M

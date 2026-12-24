@@ -35,7 +35,6 @@ def graphql(query, **variables):
 
 
 def commentable_lines(diff_text):
-    """{path: set(new-side line numbers shown in the diff)}."""
     lines, cur, new_line = {}, None, 0
     for row in diff_text.splitlines():
         if row.startswith("+++ "):

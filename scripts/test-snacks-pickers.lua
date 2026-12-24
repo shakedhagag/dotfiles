@@ -1,7 +1,5 @@
 -- Run: nvim --headless -n -i NONE -c "lua dofile('scripts/test-snacks-pickers.lua')"
-local picker, select_provider, client_lookup, list_paths, original_cmd, gd_opts
-local call_opts_of = function() return vim.deepcopy(gd_opts) end
-local directory
+local picker, select_provider, client_lookup, list_paths, original_cmd, directory
 local ok, err = xpcall(function()
   assert(vim.wait(5000, function() return Config.later_pending == 0 end), 'Startup queue did not drain')
   picker = Snacks.picker
@@ -26,6 +24,7 @@ local ok, err = xpcall(function()
   vim.api.nvim_set_current_buf(buf)
   vim.api.nvim_buf_set_name(buf, vim.fn.getcwd() .. '/picker-test.txt')
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, { 'unsaved picker test text' })
+  -- stylua: ignore
   for keys, source in pairs({
     [' '] = 'buffers', fb = 'buffers', ff = 'files', fF = 'files', fg = 'grep', fG = 'grep',
     fh = 'help', fH = 'highlights', fk = 'keymaps', fL = 'lines', fd = 'diagnostics', fD = 'diagnostics_buffer',
@@ -36,9 +35,15 @@ local ok, err = xpcall(function()
     fm = 'git_diff', fM = 'git_diff', fa = 'git_diff', fA = 'git_diff',
     fc = 'git_log', fC = 'git_log_file', gl = 'git_log', gL = 'git_log_file',
   }) do invoke(keys, source) end
-  assert(invoke('gD', 'git_diff').group == true and call.opts.staged == nil, 'gD should group staged and unstaged changes')
-  assert(invoke('gd', 'git_diff').group == true and call.opts.staged == nil, 'gd should group staged and unstaged files')
-  gd_opts = vim.deepcopy(call.opts)
+  assert(
+    invoke('gD', 'git_diff').group == true and call.opts.staged == nil,
+    'gD should group staged and unstaged changes'
+  )
+  assert(
+    invoke('gd', 'git_diff').group == true and call.opts.staged == nil,
+    'gd should group staged and unstaged files'
+  )
+  local gd_opts = vim.deepcopy(call.opts)
   assert(invoke('fa', 'git_diff').staged == true and call.opts.group == false, 'fa should show staged hunks')
   assert(invoke('fG', 'grep').regex == false, 'Word search should be literal')
   local all = invoke('fF', 'files')
@@ -88,7 +93,10 @@ local ok, err = xpcall(function()
   vim.cmd.cd(cwd)
   vim.fn.delete(tree, 'rf')
   local items = invoke('fl', 'custom').items
-  assert(vim.iter(items):any(function(item) return item.buf == buf and item.line == 'unsaved picker test text' end), 'Buffer lines lost unsaved text')
+  assert(
+    vim.iter(items):any(function(item) return item.buf == buf and item.line == 'unsaved picker test text' end),
+    'Buffer lines lost unsaved text'
+  )
 
   list_paths = MiniVisits.list_paths
   local visit_cwd, visit_filter
@@ -120,15 +128,19 @@ local ok, err = xpcall(function()
   -- The guarded global select really delegates to Snacks and rejects stale LSP clients.
   select_provider, client_lookup = picker.select, vim.lsp.get_client_by_id
   local selected, callback, select_opts
-  picker.select = function(items, opts, choose) selected, callback, select_opts = items, choose, opts end
+  picker.select = function(items, opts, choose)
+    selected, callback, select_opts = items, choose, opts
+  end
   Config.Pickers.setup_select()
   vim.ui.select({ 'one' }, {}, function() end)
   assert(selected[1] == 'one', 'Global select does not use Snacks')
   vim.lsp.get_client_by_id = function(id) return id == 1 and {} or nil end
   local applied = false
-  vim.ui.select({ { ctx = { client_id = 2 } }, { ctx = { client_id = 1 }, action = { title = 'Safe action' } } },
+  vim.ui.select(
+    { { ctx = { client_id = 2 } }, { ctx = { client_id = 1 }, action = { title = 'Safe action' } } },
     { kind = 'codeaction', format_item = function() error('Client disappeared') end },
-    function() applied = true end)
+    function() applied = true end
+  )
   assert(#selected == 1 and selected[1].ctx.client_id == 1, 'Stale code action was not filtered')
   assert(select_opts.format_item(selected[1]) == 'Safe action', 'Code-action formatting guard lost its fallback')
   vim.lsp.get_client_by_id = function() return nil end
@@ -157,7 +169,10 @@ local ok, err = xpcall(function()
   vim.cmd.enew({ bang = true })
   vim.api.nvim_buf_set_name(0, directory .. '/one.txt')
   for _, staged in ipairs({ false, true }) do
-    local active = assert(Config.Pickers.git_diff({ cwd = directory, staged = staged, group = true, focus = 'list' }, true), 'Diff picker did not open')
+    local active = assert(
+      Config.Pickers.git_diff({ cwd = directory, staged = staged, group = true, focus = 'list' }, true),
+      'Diff picker did not open'
+    )
     assert(vim.wait(5000, function() return not active:is_active() end), 'Diff finder did not finish')
     local found = active:items()
     assert(#found == 1 and found[1].file == 'one.txt', 'Current-file diff restriction failed: ' .. #found)
@@ -167,7 +182,7 @@ local ok, err = xpcall(function()
   -- `<Space>gd` scope: staged and unstaged changes of every file together.
   vim.fn.writefile({ 'staged only' }, directory .. '/three.txt')
   git({ 'add', 'three.txt' })
-  local opts = vim.tbl_extend('force', call_opts_of('gd'), { cwd = directory, focus = 'list' })
+  local opts = vim.tbl_extend('force', gd_opts, { cwd = directory, focus = 'list' })
   local active = assert(Config.Pickers.git_diff(opts), 'Diff picker did not open')
   assert(vim.wait(5000, function() return not active:is_active() end), 'Diff finder did not finish')
   local files = {}
@@ -177,7 +192,10 @@ local ok, err = xpcall(function()
   end
   active:close()
   assert(files['three.txt'] and files['three.txt'].staged, 'gd hides staged-only files: ' .. vim.inspect(files))
-  assert(files['one.txt'] and files['one.txt'].staged and files['one.txt'].unstaged, 'gd hides a staged side: ' .. vim.inspect(files))
+  assert(
+    files['one.txt'] and files['one.txt'].staged and files['one.txt'].unstaged,
+    'gd hides a staged side: ' .. vim.inspect(files)
+  )
   assert(files['two.txt'], 'gd lost a file: ' .. vim.inspect(files))
   print('gd lists staged and unstaged changes of every file: OK')
 
@@ -211,7 +229,10 @@ local ok, err = xpcall(function()
     -- Multi-select wins over the menu: selecting files is what Tab is for here.
     prompt.action = nil
     assert(press('<Tab>', true) == nil and #prompt:selected() == 1, '<Tab> must multi-select even with the menu open')
-    assert(press('<S-Tab>', true) == nil and #prompt:selected() == 0, '<S-Tab> must multi-select even with the menu open')
+    assert(
+      press('<S-Tab>', true) == nil and #prompt:selected() == 0,
+      '<S-Tab> must multi-select even with the menu open'
+    )
     prompt.action = function(_, name) acted = name end
     assert(press('<CR>', true, 0) == '<C-Y>', '<CR> does not accept the highlighted item')
     assert(press('<CR>', true) == 'confirm', '<CR> with no highlighted item should confirm')

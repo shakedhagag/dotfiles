@@ -1,8 +1,8 @@
 # Rex
 
 `init.lua` holds keys and actions; [`KEYMAP.md`](KEYMAP.md) lists every key.
-Font, theme and Remote Control are app
-settings (`defaults read com.superlogical.rex`) and are set like this:
+Font, theme and Remote Control are app settings
+(`defaults read com.superlogical.rex`), set like this:
 
 ```sh
 # Font: the same as VS Code's `editor.fontFamily`, so Neovim and VS Code match.
@@ -24,7 +24,3 @@ Settings and pick it as the dark theme. Re-import after regenerating it.
 - **Notifications**: Rex itself sends macOS notifications when a program
   (Claude Code included) reports blocked, done or error through the Program
   Status Protocol. Choose which states notify in its Settings. No script needed.
-- **Theme**: `themes/Atom One Dark` is Ghostty's theme with the `#282c34`
-  background from `ghostty/config`. Import it once:
-  `rex -C <client> do client.theme.import path="$HOME/.config/rex/themes/Atom One Dark"`
-  (or "Import Theme File" in the command palette), then pick it as the dark theme.

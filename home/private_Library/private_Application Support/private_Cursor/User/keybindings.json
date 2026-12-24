@@ -20,15 +20,11 @@
     "command": "-aichat.newfollowupaction"
   },
 
-  //
   // NVIM-STYLE PANE NAVIGATION (mini.basics `<C-hjkl>`)
-  //
   // navigate* only walks editor groups. The file tree and the agent (secondary
   // side bar) need their own edge commands. A later binding wins when its
   // `when` is more specific, so do not add a broader ctrl+h/l below these.
-  //
   // vim.handleKeys marks <C-hjkl> as handled by VS Code (see settings.json).
-  //
   {
     "key": "ctrl+h",
     "command": "workbench.action.navigateLeft",
@@ -173,9 +169,7 @@
     "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
   },
 
-  //
   // CODING
-  //
   {
     "key": "g r a",
     "command": "editor.action.codeAction",
@@ -327,9 +321,7 @@
     "when": "editorTextFocus && vim.active && (vim.mode == 'Normal' || vim.mode == 'Visual')"
   },
 
-  //
   // SUGGESTIONS AND AUTOCOMPLETION
-  //
   {
     "key": "ctrl+j",
     "command": "selectNextSuggestion",
@@ -356,9 +348,7 @@
     "when": "suggestWidgetVisible"
   },
 
-  //
   // BUFFER/TAB NAVIGATION
-  //
   {
     "key": "] b",
     "command": "workbench.action.nextEditorInGroup",
@@ -410,9 +400,7 @@
     "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
   },
 
-  //
   // FILE EXPLORER
-  //
   {
     "key": "r",
     "command": "renameFile",
@@ -471,9 +459,7 @@
     "when": "filesExplorerFocus && foldersViewVisible && !explorerResourceIsRoot && explorerResourceIsFolder && !inputFocus"
   },
 
-  //
   // FILE EXPLORER NAVIGATION
-  //
   {
     "key": "h",
     "command": "list.collapse",
@@ -495,9 +481,7 @@
     "when": "listFocus && !inputFocus"
   },
 
-  //
   // DEBUG
-  //
   {
     "key": "space d a",
     "command": "workbench.action.debug.selectandstart",
@@ -534,9 +518,7 @@
     "when": "editorTextFocus && vim.active && vim.mode == 'Normal' && inDebugMode && debugState == 'stopped'"
   },
 
-  //
   // COMPOSER/AI
-  //
   {
     "key": "shift+h",
     "command": "workbench.action.previousEditor",
@@ -548,9 +530,7 @@
     "when": "vim.active && vim.mode != 'Insert' && editorFocus"
   },
 
-  //
   // TERMINAL
-  //
   {
     "key": "ctrl+/",
     "command": "workbench.action.terminal.toggleTerminal",
@@ -575,9 +555,7 @@
     "command": "multiCommand.toggleMaximizedPanelAndFocusTerminal"
   },
 
-  //
   // NAVIGATION HISTORY
-  //
   {
     "key": "ctrl+o",
     "command": "workbench.action.navigateBack",
@@ -589,9 +567,7 @@
     "when": "!terminalFocus"
   },
 
-  //
   // BOOKMARKS
-  //
   {
     "key": "space h",
     "command": "bookmarks.toggle",
@@ -603,9 +579,7 @@
     "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
   },
 
-  //
   // VIM ARROW KEY DISABLES
-  //
   {
     "key": "up",
     "command": "-extension.vim_up",
@@ -673,9 +647,7 @@
     "when": "editorTextFocus"
   },
 
-  //
   // DIFF NAVIGATION
-  //
   {
     "key": "ctrl+shift+alt+meta+'",
     "command": "workbench.action.compareEditor.previousChange",
@@ -687,9 +659,7 @@
     "when": "textCompareEditorVisible"
   },
 
-  //
   // EDITOR RESIZE
-  //
   {
     "key": "ctrl+shift+up",
     "command": "workbench.action.increaseViewHeight",
@@ -749,9 +719,7 @@
     "command": "composer.addfilestocomposer"
   },
 
-  //
   // ZED PARITY: LINE MOVEMENT (alt+j / alt+k) + INSERT-MODE PREDICTION ACCEPT
-  //
   {
     "key": "alt+j",
     "command": "editor.action.moveLinesDownAction",
@@ -778,9 +746,7 @@
     "when": "editorTextFocus && vim.active && vim.mode == 'Insert' && inlineSuggestionVisible"
   },
 
-  //
   // ZED PARITY: FORMAT / CODE ACTIONS / HOVER / DIAGNOSTICS
-  //
   {
     "key": "space l f",
     "command": "editor.action.formatDocument",
@@ -832,9 +798,7 @@
     "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
   },
 
-  //
   // ZED PARITY: SEARCH / FILE FINDER / REPLACE
-  //
   {
     "key": "space f f",
     "command": "workbench.action.quickOpen",
@@ -876,9 +840,7 @@
     "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
   },
 
-  //
   // ZED PARITY: BUFFERS / WINDOW
-  //
   {
     "key": "space b n",
     "command": "workbench.action.files.newUntitledFile",
@@ -890,9 +852,7 @@
     "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
   },
 
-  //
   // ZED PARITY: AGENT / CHAT
-  //
   {
     "key": "space a a",
     "command": "composer.startComposerPrompt",
@@ -914,9 +874,7 @@
     "when": "editorTextFocus && vim.active && (vim.mode == 'Visual' || vim.mode == 'VisualLine' || vim.mode == 'VisualBlock')"
   },
 
-  //
   // ZED PARITY: SIDEBAR PANELS
-  //
   {
     "key": "space e b",
     "command": "outline.focus",
@@ -928,9 +886,7 @@
     "when": "editorTextFocus && vim.active && vim.mode == 'Normal'"
   },
 
-  //
   // ZED PARITY: PROJECT PANEL OPEN-TO-SIDE ALIASES
-  //
   {
     "key": "ctrl+v",
     "command": "explorer.openToSide",
@@ -949,9 +905,7 @@
     }
   },
 
-  //
   // ZED PARITY: QUICK OPEN CONFIRM
-  //
   {
     "key": "ctrl+y",
     "command": "workbench.action.acceptSelectedQuickOpenItem",

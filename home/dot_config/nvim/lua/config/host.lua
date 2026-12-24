@@ -1,57 +1,29 @@
--- ┌──────────────────────────────────────────┐
--- │ Host: the multiplexer this Neovim sits in │
--- └──────────────────────────────────────────┘
---
--- Neovim runs inside Rex, inside Herdr, or neither (see "host" in
--- CONTEXT.md). This module is the only place that detects which one and the
--- only place that runs the `rex` / `herdr` CLIs. Callers get the same
--- operations whichever host it is:
---
--- - `kind()`             'rex' | 'herdr' | nil. Herdr wins when nested in Rex:
---                        it is the multiplexer the pane actually sits in.
--- - `agent_panes_only()` the host's agent panes replace the sidekick chat
---                        entirely (Herdr). In Rex they are used only while an
---                        agent pane exists (`has_agents()`).
--- - `focus(direction)`   hand focus to the neighbouring pane
---                        ('left'|'right'|'up'|'down'), for `<C-hjkl>` at a
---                        split edge ('plugin/22_splits.lua').
--- - `resize(direction)`  resize this pane when Neovim has no split to resize.
--- - `has_agents()`       an agent pane exists (the dispatcher's Rex rule).
--- - `agent`              the agent adapter ('plugin/44_agent.lua'):
---                        `focus()`, `attach(text, what)`, `send(text, what)`.
--- - `pick_worktree()`    open a worktree from a picker (`<Leader>gw`).
---
--- Every CLI call goes through `runner`, which 'scripts/test-host.lua' swaps
--- for a recorder. CLI failures land in `:messages` as errors, never as
--- notifications; "nothing found" stays a short warning.
+-- The multiplexer this Neovim sits in: Rex, Herdr or neither ("host" in
+-- CONTEXT.md). The only place that detects which one and runs their CLIs.
 
 local M = {}
 
---- Run `cmd` (binary first). With `opts.wait`, wait and return
---- `{ code, stdout, stderr }`; otherwise start it and return nothing.
+--- Runs every CLI call; 'scripts/test-host.lua' swaps it for a recorder.
 ---@param cmd string[]
----@param opts? { wait?: boolean }
----@return { code: integer, stdout: string, stderr: string }|nil
+---@param opts? { wait?: boolean } with `wait`, return the result
+---@return { code: integer, stdout: string, stderr: string }?
 M.runner = function(cmd, opts)
-  if opts and opts.wait then
-    local out = vim.system(cmd, { text = true }):wait()
-    return { code = out.code, stdout = out.stdout or '', stderr = out.stderr or '' }
-  end
+  if opts and opts.wait then return vim.system(cmd, { text = true }):wait() end
   vim.system(cmd)
 end
 
 local env = function(name)
   local value = vim.env[name]
-  return (value ~= nil and value ~= '') and value or nil
+  return value ~= '' and value or nil
 end
 
 local echo_error = function(message) vim.api.nvim_echo({ { message } }, true, { err = true }) end
 
---- Run and decode a waited call. Fails with the CLI's own message. With
---- `json`, output that is neither empty nor JSON is an error too (an outdated
---- Rex config answering in plain text); without it only the exit code counts,
---- as `herdr pane send-text` / `agent focus` print nothing or plain text.
----@return table|nil result, string|nil err
+--- Run a CLI call and decode its result. With `json`, plain text output is an
+--- error (an outdated Rex config); without, only the exit code counts, as some
+--- Herdr commands print nothing or plain text.
+---@return table? result
+---@return string? err the CLI's own message
 local call = function(cmd, json)
   local out = M.runner(cmd, { wait = true })
   local name = vim.fn.fnamemodify(cmd[1], ':t') .. ' ' .. (cmd[2] or '') .. (cmd[2] == 'do' and (' ' .. cmd[3]) or '')
@@ -68,8 +40,7 @@ local call = function(cmd, json)
 end
 
 -- Rex ========================================================================
--- Listing and opening worktrees and listing agents are actions in
--- ~/.config/rex/init.lua (`rex do <action>`), run against this Neovim's pane.
+-- `rex do <action>` runs an action from ~/.config/rex/init.lua.
 
 local rex = { no_agents = 'No agent pane in this Rex session' }
 
@@ -93,44 +64,37 @@ rex.focus = function(target) M.runner(rex_cmd({ 'focus', target })) end
 -- `rex=true` stops Rex from sending the resize back to Neovim.
 rex.resize = function(direction) rex_action('resize', { direction = direction, rex = true }) end
 
--- Cached for a second: the dispatcher's `has_agents()` and the adapter call
--- after it ask within one keypress. Any failure (old Rex config, server down)
--- reads as "no agents", which sends the dispatcher to sidekick.
+-- Cached for a second, as one keypress asks twice: `has_agents()`, then the
+-- adapter. A failure reads as "no agents", so the dispatcher uses sidekick.
 local agents_cache = { at = -math.huge, list = {} }
 rex.agents = function()
   local now = vim.uv.now()
   if now - agents_cache.at < 1000 then return agents_cache.list end
-  local list = {}
-  for _, a in ipairs((rex_action('list_agents') or {}).agents or {}) do
-    table.insert(list, {
-      id = a.block_id,
-      label = a.program,
-      here = a.here,
-    })
-  end
+  local agents = (rex_action('list_agents') or {}).agents or {}
+  local list = vim.tbl_map(function(a) return { id = a.block_id, label = a.program, here = a.here } end, agents)
   agents_cache = { at = now, list = list }
   return list
 end
 
 rex.focus_agent = function(agent) rex.focus(agent.id) end
 
--- One bracketed paste, so multi-line text lands as one block instead of each
--- newline submitting. Enter follows a beat later, or a TUI can eat it while it
--- takes the paste.
+-- A bracketed paste, so newlines do not submit. Enter follows a beat later, or a
+-- TUI can eat it while it takes the paste.
 rex.paste = function(agent, text, submit)
   M.runner(rex_cmd({ 'send', '-b', agent.id, '\27[200~' .. text .. '\27[201~' }))
-  if submit then
-    vim.defer_fn(function() M.runner(rex_cmd({ 'send-key', '-b', agent.id, 'enter' })) end, 150)
-  end
+  if submit then vim.defer_fn(function() M.runner(rex_cmd({ 'send-key', '-b', agent.id, 'enter' })) end, 150) end
   return true
 end
 
 rex.worktrees = function()
   local res, err = rex_action('worktrees', { cwd = vim.fn.getcwd() })
   if not res then return nil, err end
-  return vim.tbl_map(function(w)
-    return { path = w.path, branch = w.branch, detached = w.detached, open = w.session_id ~= nil, label = w.label }
-  end, res.worktrees or {})
+  return vim.tbl_map(
+    function(w)
+      return { path = w.path, branch = w.branch, detached = w.detached, open = w.session_id ~= nil, label = w.label }
+    end,
+    res.worktrees or {}
+  )
 end
 
 rex.open_worktree = function(w)
@@ -139,8 +103,7 @@ rex.open_worktree = function(w)
 end
 
 -- Herdr ======================================================================
--- Herdr injects HERDR_ENV / HERDR_PANE_ID / HERDR_WORKSPACE_ID into the panes
--- it manages. Field names come from its `AgentInfo` schema (`herdr api schema`).
+-- Field names come from `herdr api schema`.
 
 local herdr = { no_agents = 'No live Herdr agents in this workspace. Start one with `herdr agent start`.' }
 
@@ -157,8 +120,8 @@ herdr.focus = function(direction)
   if pane then M.runner(herdr_cmd({ 'pane', 'focus', '--direction', direction, '--pane', pane })) end
 end
 
--- Excludes `opencode` (the assistant chatting in a pane next to this Neovim,
--- never a hand-off target) and agents in other Herdr workspaces.
+-- Excludes agents in other workspaces and `opencode`: the assistant chatting in
+-- a pane next to this Neovim, never a hand-off target.
 herdr.agents = function()
   local res, err = herdr_call({ 'agent', 'list' })
   if err then echo_error(err) end
@@ -196,14 +159,23 @@ end
 herdr.worktrees = function()
   local res, err = herdr_call({ 'worktree', 'list' })
   if not res then return nil, err end
-  return vim.tbl_map(function(w)
-    return { path = w.path, branch = w.branch, detached = w.branch == nil, open = w.open_workspace_id ~= nil, workspace = w.open_workspace_id }
-  end, res.result and res.result.worktrees or {})
+  return vim.tbl_map(
+    function(w)
+      return {
+        path = w.path,
+        branch = w.branch,
+        detached = w.branch == nil,
+        open = w.open_workspace_id ~= nil,
+        workspace = w.open_workspace_id,
+      }
+    end,
+    res.result and res.result.worktrees or {}
+  )
 end
 
--- Focus the worktree's workspace when it has one instead of opening a duplicate.
 herdr.open_worktree = function(w)
-  local args = w.workspace and { 'workspace', 'focus', w.workspace } or { 'worktree', 'open', '--path', w.path, '--focus' }
+  local args = w.workspace and { 'workspace', 'focus', w.workspace }
+    or { 'worktree', 'open', '--path', w.path, '--focus' }
   local _, err = herdr_call(args)
   return err
 end
@@ -212,24 +184,26 @@ end
 
 local adapters = { rex = rex, herdr = herdr }
 
+--- Herdr wins over the REX_BLOCK it inherits when it runs inside Rex.
 ---@return 'rex'|'herdr'|nil
--- Herdr injects both HERDR_ENV and HERDR_PANE_ID into its panes; either
--- marks one, but HERDR_ENV=1 is the one that beats an inherited REX_BLOCK.
 M.kind = function()
   if vim.env.HERDR_ENV == '1' then return 'herdr' end
   if env('REX_BLOCK') then return 'rex' end
   if env('HERDR_PANE_ID') then return 'herdr' end
 end
 
+--- Herdr's agent panes replace the sidekick chat; Rex's do only while one exists.
 M.agent_panes_only = function() return M.kind() == 'herdr' end
 
 local current = function() return adapters[M.kind()] end
 
+---@param direction 'left'|'right'|'up'|'down'
 M.focus = function(direction)
   local host = current()
   if host then host.focus(direction) end
 end
 
+---@param direction 'left'|'right'|'up'|'down'
 M.resize = function(direction)
   local host = current()
   if host and host.resize then host.resize(direction) end
@@ -240,15 +214,14 @@ M.has_agents = function()
   return host ~= nil and #host.agents() > 0
 end
 
---- One picker line: name, program, status, then where it runs.
 local format_agent = function(a)
   local program = a.program ~= a.label and a.program or ''
   local where = a.cwd and vim.fn.fnamemodify(a.cwd, ':~') or (a.here and 'this tab' or 'other tab')
-  return string.format('%-18s %-10s %-9s %s', a.label or '?', program or '', a.status or '', where)
+  return string.format('%-18s %-10s %-9s %s', a.label or '?', program, a.status or '', where)
 end
 
---- Call `fn(host, agent)` with the agent pane to use: the only one, or a pick
---- among this tab's (or, with none here, all of them).
+--- Call `fn(host, agent)` with the only agent pane, or with a pick among this
+--- tab's, or among all when this tab has none.
 local with_agent = function(what, fn)
   local host = current()
   if not host then return end
@@ -263,11 +236,11 @@ local with_agent = function(what, fn)
   end)
 end
 
+-- The adapter for the dispatcher in 'plugin/44_agent.lua'.
 M.agent = {
   focus = function()
     with_agent('focus', function(host, agent) host.focus_agent(agent) end)
   end,
-  -- Stage without submitting, then move to the agent to add more and press Enter.
   attach = function(text, what)
     with_agent(what, function(host, agent)
       if not host.paste(agent, text, false) then return end

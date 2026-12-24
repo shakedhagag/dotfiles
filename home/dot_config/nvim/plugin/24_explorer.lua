@@ -1,12 +1,3 @@
--- ┌──────────────────┐
--- │ Explorer (Oil)   │
--- └──────────────────┘
---
--- Directory browsing with 'stevearc/oil.nvim' + 'oil-git-status.nvim':
--- `Config.Explorer.open_cwd()` (`<Leader>ed`) and
--- `Config.Explorer.open_at_file()` (`-`, `<Leader>ef`). Oil is set up on first
--- use, or at startup when Neovim is launched with arguments (e.g. `nvim .`).
-
 -- `'<key>` bookmarks inside Oil. Frontend ones resolve from cwd, else from the
 -- directory Oil shows, so they also work after browsing into a frame repo.
 local bookmarks = {
@@ -42,25 +33,29 @@ local setup = function()
   end
 
   local keymaps = {
-    -- Keep `<C-h>` and `<C-l>` free for split and multiplexer pane navigation,
-    -- and `<C-s>` free for `:write` to apply Oil edits.
+    -- `<C-h>`/`<C-l>` navigate splits and panes; `<C-s>` saves Oil's edits.
     ['<C-h>'] = false,
     ['<C-l>'] = false,
     ['<C-s>'] = false,
     ['gr'] = 'actions.refresh',
     ['gy'] = { 'actions.yank_entry', opts = { modify = ':.' }, mode = 'n', desc = 'Yank relative path' },
     ['gY'] = { 'actions.yank_entry', mode = 'n', desc = 'Yank absolute path' },
-    ['<C-d>'] = { callback = scroll_preview_or_oil('preview_scroll_down', '<C-d>'), mode = 'n', desc = 'Scroll preview or Oil down' },
-    ['<C-u>'] = { callback = scroll_preview_or_oil('preview_scroll_up', '<C-u>'), mode = 'n', desc = 'Scroll preview or Oil up' },
+    ['<C-d>'] = {
+      callback = scroll_preview_or_oil('preview_scroll_down', '<C-d>'),
+      mode = 'n',
+      desc = 'Scroll preview or Oil down',
+    },
+    ['<C-u>'] = {
+      callback = scroll_preview_or_oil('preview_scroll_up', '<C-u>'),
+      mode = 'n',
+      desc = 'Scroll preview or Oil up',
+    },
   }
   for key, mark in pairs(bookmarks) do
     keymaps["'" .. key] = {
       callback = function()
         local target = mark.path()
-        if target == nil then
-          vim.notify('Not in a frame repository', vim.log.levels.WARN)
-          return
-        end
+        if not target then return vim.notify('Not in a frame repository', vim.log.levels.WARN) end
         require('oil').open(target)
       end,
       desc = 'Bookmark: ' .. mark.desc,
@@ -69,13 +64,8 @@ local setup = function()
   end
 
   require('oil').setup({
-    default_file_explorer = true,
-    win_options = {
-      signcolumn = 'yes:2',
-    },
-    view_options = {
-      show_hidden = true,
-    },
+    win_options = { signcolumn = 'yes:2' }, -- Room for 'oil-git-status.nvim'
+    view_options = { show_hidden = true },
     keymaps = keymaps,
     lsp_file_methods = { autosave_changes = true },
   })
@@ -91,8 +81,14 @@ local ensure = function()
 end
 
 Config.Explorer = {
-  open_cwd = function() ensure(); require('oil').open(vim.fn.getcwd()) end,
-  open_at_file = function() ensure(); require('oil').open() end,
+  open_cwd = function()
+    ensure()
+    require('oil').open(vim.fn.getcwd())
+  end,
+  open_at_file = function()
+    ensure()
+    require('oil').open()
+  end,
 }
 
 Config.now_if_args(ensure)

@@ -1,45 +1,14 @@
--- ┌────────────────────────┐
--- │ Oxlint language server │
--- └────────────────────────┘
---
--- Two overrides over stock 'nvim-lspconfig' ('lsp/oxlint.lua'):
--- 1. `root_dir`: prefer the monorepo root ('pnpm-workspace.yaml', '.git')
---    before nested '.oxlintrc.json' files (such as 'frontend/apps/web/.oxlintrc.json',
---    which extends '../../../.oxlintrc.json'). That way one 'oxlint --lsp'
---    instance covers the workspace, finds hoisted 'node_modules/.bin/oxlint'
---    and JS plugins, and uses oxlint's built-in nested config support.
--- 2. `typeAware = false`: '.oxlintrc.json' sets `typeAware: true` for CLI
---    `pnpm lint`, and upstream's `before_init` also auto-enables
---    `typeAware = true` when `tsgolint` is installed. Inside the editor,
---    `tsc --lsp` (TypeScript 7) already runs live type-checking; running a
---    second `tsgolint` pass inside `oxlint --lsp` on every keystroke takes
---    1.5-1.8s per edit and blocks `vim.lsp.buf.code_action()` (`gra` /
---    `<Leader>la`), which waits for all attached codeAction servers to respond.
+local config_files = { '.oxlintrc.json', '.oxlintrc.jsonc', 'oxlint.config.ts', 'oxlint.config.mts' }
 
 ---@type vim.lsp.Config
 return {
+  -- Prefer the monorepo root over a nested config: one server then covers the
+  -- workspace and finds the hoisted 'node_modules/.bin/oxlint' and JS plugins.
   root_dir = function(bufnr, on_dir)
-    if not vim.fs.root(bufnr, { '.oxlintrc.json', '.oxlintrc.jsonc', 'oxlint.config.ts' }) then
-      return
-    end
-    local root = vim.fs.root(bufnr, {
-      'pnpm-workspace.yaml',
-      '.git',
-      '.oxlintrc.json',
-      '.oxlintrc.jsonc',
-      'oxlint.config.ts',
-    })
-    if root then on_dir(root) end
+    if not vim.fs.root(bufnr, config_files) then return end
+    on_dir(vim.fs.root(bufnr, vim.list_extend({ 'pnpm-workspace.yaml', '.git' }, config_files)))
   end,
-  settings = {
-    typeAware = false,
-  },
-  before_init = function(init_params, config)
-    local settings = vim.tbl_extend('force', config.settings or {}, {
-      typeAware = false,
-    })
-    local init_options = config.init_options or {}
-    init_options.settings = vim.tbl_extend('force', init_options.settings or {}, settings)
-    init_params.initializationOptions = init_options
-  end,
+  -- `tsc --lsp` type-checks already. A second pass here takes 1.5-1.8s per edit
+  -- and blocks `vim.lsp.buf.code_action()`, which waits for every server.
+  settings = { typeAware = false },
 }

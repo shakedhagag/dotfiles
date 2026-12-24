@@ -1,17 +1,8 @@
-; Caps Lock as Hyper on Windows: the AutoHotkey twin of the Karabiner rule in
-; ~/.config/karabiner (create_private_karabiner.json.tmpl).
-;   Hold Caps Lock  = Ctrl+Shift+Alt+Win, the same chord the ZSA Voyager's
-;                     Hyper key sends, so Raycast/app shortcuts match.
-;   Tap Caps Lock   = switch input language (English <-> Hebrew).
-; Caps Lock itself never toggles. Started at login by a Startup-folder
-; shortcut (run_onchange_after_autohotkey.ps1.tmpl).
 #Requires AutoHotkey v2.0
 #SingleInstance Force
 InstallKeybdHook
 SetCapsLockState "AlwaysOff"
 
-; A tap shorter than this switches language; a longer lone hold does nothing
-; (like Karabiner's to_if_alone timeout).
 TAP_MS := 400
 
 *CapsLock:: {

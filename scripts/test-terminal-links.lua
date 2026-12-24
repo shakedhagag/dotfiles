@@ -1,14 +1,20 @@
 -- Run: nvim --headless -u NONE -l scripts/test-terminal-links.lua
--- Isolated child Neovim with a real terminal job and synthetic mouse input.
+-- A child Neovim with a real terminal job and synthetic mouse input.
 local repo = vim.fn.getcwd()
-local root = assert(vim.uv.fs_realpath(assert(vim.uv.fs_mkdtemp(vim.fs.joinpath(vim.env.TMPDIR or '/tmp', 'terminal-links-XXXXXX')))))
+local template = vim.fs.joinpath(vim.env.TMPDIR or '/tmp', 'terminal-links-XXXXXX')
+local root = assert(vim.uv.fs_realpath(assert(vim.uv.fs_mkdtemp(template))))
 local child = vim.fn.jobstart({ vim.v.progpath, '--embed', '--headless', '-u', 'NONE', '-n' }, { rpc = true })
 local exec = function(code, ...) return vim.rpcrequest(child, 'nvim_exec_lua', code, { ... }) end
 local wait = function(code, message)
-  local ready = vim.wait(3000, function() return exec(code) end, 10)
-  assert(ready, message .. ': ' .. exec("return vim.inspect({ win = vim.api.nvim_get_current_win(), mode = vim.api.nvim_get_mode().mode, name = vim.api.nvim_buf_get_name(0) })"))
+  if vim.wait(3000, function() return exec(code) end, 10) then return end
+  local state = exec([[
+    local mode = vim.api.nvim_get_mode().mode
+    return vim.inspect({ win = vim.api.nvim_get_current_win(), mode = mode, name = vim.api.nvim_buf_get_name(0) })
+  ]])
+  error(message .. ': ' .. state)
 end
 
+-- stylua: ignore
 local ok, err = xpcall(function()
   vim.fn.mkdir(root .. '/.git', 'p')
   for _, path in ipairs({
@@ -39,9 +45,14 @@ local ok, err = xpcall(function()
     vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(false, true))
     job = vim.fn.jobstart({ '/bin/cat' }, { term = true })
     term_buf = vim.api.nvim_get_current_buf()
+    row_of = function(text)
+      for row, line in ipairs(vim.api.nvim_buf_get_lines(term_buf, 0, -1, false)) do
+        if line:find(text, 1, true) then return row end
+      end
+    end
     vim.api.nvim_chan_send(job, 'web:check-types: src/screen.tsx(3,5): error TS2322\n')
   ]], repo, root)
-  wait("return table.concat(vim.api.nvim_buf_get_lines(term_buf, 0, -1, false), '\\n'):find('TS2322', 1, true) ~= nil", 'Terminal output missing')
+  wait("return row_of('TS2322') ~= nil", 'Terminal output missing')
 
   exec([[
     local parse = Config.TerminalLinks.location
@@ -75,10 +86,7 @@ local ok, err = xpcall(function()
   -- Ctrl-click must work even while an editor, not the terminal, has focus.
   local click = function(modifiers)
     local pos = exec([[
-      local row
-      for i, text in ipairs(vim.api.nvim_buf_get_lines(term_buf, 0, -1, false)) do
-        if text:find('TS2322', 1, true) then row = i break end
-      end
+      local row = row_of('TS2322')
       vim.api.nvim_win_set_cursor(terminal, { row, 20 })
       vim.cmd('redraw')
       local pos = vim.fn.screenpos(terminal, row, 21)
@@ -115,9 +123,7 @@ local ok, err = xpcall(function()
 
   exec([[
     vim.api.nvim_set_current_win(terminal)
-    for row, text in ipairs(vim.api.nvim_buf_get_lines(term_buf, 0, -1, false)) do
-      if text:find('TS2322', 1, true) then vim.api.nvim_win_set_cursor(0, { row, 20 }) break end
-    end
+    vim.api.nvim_win_set_cursor(0, { row_of('TS2322'), 20 })
   ]])
   vim.rpcrequest(child, 'nvim_input', 'gf')
   wait("return vim.api.nvim_get_current_win() == editor", 'Terminal gf did not open the file')
@@ -134,12 +140,8 @@ local ok, err = xpcall(function()
     assert(vim.fn.getcwd() == root .. '/frontend/apps/web')
     vim.api.nvim_chan_send(job, 'src/unique.tsx:4:2\n')
   ]], root)
-  wait("return table.concat(vim.api.nvim_buf_get_lines(term_buf, 0, -1, false), '\\n'):find('unique.tsx', 1, true) ~= nil", 'Workspace diagnostic missing')
-  exec([[
-    for row, text in ipairs(vim.api.nvim_buf_get_lines(term_buf, 0, -1, false)) do
-      if text:find('unique.tsx', 1, true) then Config.TerminalLinks.open(terminal, row, 3) break end
-    end
-  ]])
+  wait("return row_of('unique.tsx') ~= nil", 'Workspace diagnostic missing')
+  exec("Config.TerminalLinks.open(terminal, row_of('unique.tsx'), 3)")
   wait("return vim.api.nvim_buf_get_name(0):match('/packages/ui/src/unique.tsx$') ~= nil", 'Package-relative path resolution failed')
   print('OSC 7 directory tracking, asynchronous workspace path resolution: OK')
 
@@ -151,12 +153,8 @@ local ok, err = xpcall(function()
     end
     vim.api.nvim_chan_send(job, 'src/shared.tsx:2:1\n')
   ]])
-  wait("return table.concat(vim.api.nvim_buf_get_lines(term_buf, 0, -1, false), '\\n'):find('shared.tsx', 1, true) ~= nil", 'Ambiguous diagnostic missing')
-  exec([[
-    for row, text in ipairs(vim.api.nvim_buf_get_lines(term_buf, 0, -1, false)) do
-      if text:find('shared.tsx', 1, true) then Config.TerminalLinks.open(terminal, row, 3) break end
-    end
-  ]])
+  wait("return row_of('shared.tsx') ~= nil", 'Ambiguous diagnostic missing')
+  exec("Config.TerminalLinks.open(terminal, row_of('shared.tsx'), 3)")
   wait('return selected == true', 'Ambiguous paths should prompt rather than guess')
   print('Ambiguous workspace paths prompt instead of opening the wrong file: OK')
 
@@ -164,9 +162,7 @@ local ok, err = xpcall(function()
     -- With only a terminal left, opening creates an editor instead of replacing it.
     vim.api.nvim_win_close(editor, true)
     vim.b[term_buf].osc7_dir = ...
-    for row, text in ipairs(vim.api.nvim_buf_get_lines(term_buf, 0, -1, false)) do
-      if text:find('TS2322', 1, true) then Config.TerminalLinks.open(terminal, row, 20) break end
-    end
+    Config.TerminalLinks.open(terminal, row_of('TS2322'), 20)
     assert(#vim.api.nvim_tabpage_list_wins(0) == 2)
     assert(vim.api.nvim_win_get_buf(terminal) == term_buf)
     assert(vim.api.nvim_buf_get_name(0):match('/src/screen.tsx$'))
@@ -176,6 +172,6 @@ local ok, err = xpcall(function()
 end, debug.traceback)
 
 pcall(vim.fn.jobstop, child)
-vim.fn.delete(root, 'rf') -- Only this test's newly-created fixture directory.
+vim.fn.delete(root, 'rf')
 if not ok then error(err) end
 print('TERMINAL LINKS OK')

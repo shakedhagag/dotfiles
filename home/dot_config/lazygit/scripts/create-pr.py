@@ -17,8 +17,6 @@ def git(*args):
 
 
 def base_ref(base):
-    # Resolve locally without a network request, including in worktrees where
-    # only origin/main exists. Pass the original branch name to gh later.
     for ref in (f"refs/heads/{base}", f"refs/remotes/origin/{base}"):
         result = subprocess.run(
             ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
@@ -31,7 +29,6 @@ def base_ref(base):
 
 
 def package_scopes(root, changed_paths):
-    """Rank nearest named packages by the number of changed files they own."""
     scopes = Counter()
     cache = {}
     for path in changed_paths:
@@ -57,10 +54,7 @@ def package_scopes(root, changed_paths):
 
 
 def attach_images(body, directory):
-    """Resolve inline Markdown images, leaving hosted images and code alone."""
     attachments = []
-    # Code blocks and inline code are alternatives so image examples inside
-    # them are preserved, rather than treated as files to upload.
     pattern = re.compile(
         r"(?P<code>^(?P<fence>`{3,}|~{3,})[^\n]*\n.*?^(?P=fence)[ \t]*$|`+[^`\n]*`+)"
         r"|!\[(?:\\.|[^\]\\])*\]\([ \t]*(?P<path><[^>\n]+>|(?:\\.|[^()\s]|\([^()\n]*\))+)"
@@ -139,7 +133,6 @@ def main():
         if "--attach" not in help_text:
             raise ValueError("Update GitHub CLI to gh 2.99+ to upload screenshots with --attach.")
 
-    # Argument arrays keep quotes, backticks and shell syntax in user input literal.
     # A temporary copy preserves the source file and leaves stdin available
     # for gh's unpublished-branch push prompt.
     with tempfile.TemporaryDirectory(prefix="lazygit-pr-") as temporary:

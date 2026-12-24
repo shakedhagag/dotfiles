@@ -27,7 +27,6 @@ AppData
 # zsh and Unix-only tools; WSL gets these instead (see docs/windows.md)
 .zshrc
 .config/zsh
-.config/zellij
 .config/herdr
 # `wt` collides with Windows Terminal's launcher
 .config/worktrunk

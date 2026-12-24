@@ -1,37 +1,12 @@
--- ┌─────────────────────┐
--- │ LazyGit Integration │
--- └─────────────────────┘
---
--- Keep LazyGit-specific runtime behavior here instead of in '40_plugins.lua'.
---
--- Goal:
--- - Open LazyGit in a Neovim float via `Snacks.lazygit` (`<Leader>gg`), or on
---   the current file's log (`<Leader>gG`).
--- - When pressing `e` inside LazyGit, reuse the current Neovim instance.
--- - Open the target file in a normal editing window/buffer, not inside the
---   LazyGit terminal float.
--- - Hide the LazyGit float after opening the file (LazyGit keeps running, so
---   the next `<Leader>gg` is instant).
---
--- Approach:
--- - Neovim always runs an RPC server and hands its address to terminal jobs
---   as `$NVIM`, so LazyGit can call back without any setup.
--- - A LazyGit overlay config (Neovim cache dir) points its edit commands at a
---   small script that calls `Config.lazygit_edit()` via `--remote-expr`.
---   An expression runs whatever mode Neovim is in. Replayed keys
---   (`<C-w>p:close<CR>`) don't: Snacks re-enters Terminal mode on focusing
---   the float, so the keys were typed into LazyGit. Snacks' default
---   `nvim-remote` preset is no help either: it opens files in a new tab.
--- - `configure = false`: Snacks would otherwise append a theme generated
---   from the colorscheme, overriding the shared 'lazygit/config.yml' theme
---   that every other LazyGit door uses ('docs/lazygit-contract.md').
+-- LazyGit in a float. Pressing `e` there opens the file in this Neovim: an
+-- overlay config points LazyGit's edit commands at a script that calls
+-- `Config.lazygit_edit()` through `$NVIM`. Contract: 'docs/lazygit-contract.md'.
 
 local term = require('config.term')
 
--- The LazyGit float is not a terminal dock tab ('lua/config/term.lua').
 term.claim({ 'lazygit' })
 
--- Called back by LazyGit's edit commands (see the script below).
+-- Hides the float rather than closing it, so reopening LazyGit is instant.
 Config.lazygit_edit = function(file, line)
   for _, t in ipairs(Snacks.terminal.list()) do
     if type(t.cmd) == 'table' and t.cmd[1] == 'lazygit' then t:hide() end
@@ -45,7 +20,8 @@ end
 
 local ensure_lazygit_remote_config = function()
   local cache = vim.fn.stdpath('cache')
-  -- $1 file, $2 line (optional). Outside Neovim's float, plain `nvim`.
+  -- $1 file, $2 line (optional). `--remote-expr` works in any mode; replayed
+  -- keys would be typed into LazyGit, as Snacks re-enters Terminal mode.
   local script = vim.fs.joinpath(cache, 'lazygit-nvim-edit.sh')
   vim.fn.writefile({
     '[ -z "$NVIM" ] && exec nvim ${2:+"+$2"} -- "$1"',
@@ -65,7 +41,7 @@ local ensure_lazygit_remote_config = function()
   return config_path
 end
 
--- `open` is a `Snacks.lazygit` entry point: `open` or `log_file`.
+---@param open 'open'|'log_file' `Snacks.lazygit` entry point
 local lazygit = function(open)
   return function()
     local config_files = {}
@@ -74,8 +50,7 @@ local lazygit = function(open)
     table.insert(config_files, ensure_lazygit_remote_config())
     vim.env.LG_CONFIG_FILE = table.concat(config_files, ',')
 
-    -- Opaque on purpose: Neovim's 'winblend' can't blur, so text underneath
-    -- would show through LazyGit's empty cells.
+    -- `configure`: Snacks would override the shared 'lazygit/config.yml' theme.
     Snacks.lazygit[open]({ configure = false })
   end
 end

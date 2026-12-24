@@ -21,7 +21,6 @@ packages:
       - tree-sitter-cli
       - harper
       - yazi
-      - zellij
       - tmux
       - btop
       - chafa
@@ -76,8 +75,8 @@ packages:
       - fnm # macOS has it outside this list; .zshrc needs it
       - pnpm # else WSL falls through to Windows' npm pnpm on $PATH
   # Windows: scoop ("bucket/name" for non-main buckets). Installed by
-  # `run_onchange_before_install-packages.ps1.tmpl`. zsh, tmux, zellij,
-  # ghostty, karabiner etc. have no Windows build; WSL covers those.
+  # `run_onchange_before_install-packages.ps1.tmpl`. zsh, tmux, ghostty,
+  # karabiner etc. have no Windows build; WSL covers those.
   windows:
     buckets:
       - extras

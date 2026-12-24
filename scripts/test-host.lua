@@ -1,44 +1,46 @@
 -- Run: nvim --headless -u NONE -l scripts/test-host.lua
--- Exercise the host module ('lua/config/host.lua') and its callers without a
--- Rex or Herdr server: `host.runner` is swapped for a recorder that returns
--- canned results, so both adapters are driven through the same seam.
+-- The host module and its callers without a Rex or Herdr server: a recorder with
+-- canned results replaces `host.runner`.
 local repo = vim.fn.getcwd()
 local BLOCK = 'block:test-nvim'
 local AGENT = 'block:test-agent'
 
+-- Runs in a child Neovim before each case.
+local prelude = [=[
+  local repo, env, code, agent = ...
+  AGENT = agent -- global: the test bodies below read it
+  for _, k in ipairs({ 'REX_BLOCK', 'REX_BIN_DIR', 'HERDR_ENV', 'HERDR_PANE_ID', 'HERDR_WORKSPACE_ID', 'HERDR_BIN_PATH' }) do
+    vim.env[k] = env[k]
+  end
+  vim.opt.rtp:prepend(repo .. '/home/dot_config/nvim')
+  Config = {}
+  vim.g.mapleader = ' '
+  dofile(repo .. '/home/dot_config/nvim/plugin/22_splits.lua')
+  dofile(repo .. '/home/dot_config/nvim/plugin/44_agent.lua')
+  host = require('config.host')
+
+  -- `replies` answers waited calls by action or subcommand (default: empty
+  -- success).
+  calls, replies = {}, {}
+  host.runner = function(cmd, opts)
+    table.insert(calls, { bin = cmd[1], argv = vim.list_slice(cmd, 2), wait = opts and opts.wait or false })
+    if opts and opts.wait then
+      local key = cmd[2] == 'do' and cmd[3] or (cmd[2] .. ' ' .. cmd[3])
+      return replies[key] or { code = 0, stdout = '', stderr = '' }
+    end
+  end
+  replies.list_agents = {
+    code = 0, stderr = '',
+    stdout = vim.json.encode({ agents = { { block_id = AGENT, program = 'claude', here = true } } }),
+  }
+  argv_of = function(i) return table.concat(calls[i].argv, ' ') end
+  messages = function() return vim.api.nvim_exec2('messages', { output = true }).output end
+  assert(loadstring(code))()
+]=]
+
 local run = function(name, env, code)
   local child = vim.fn.jobstart({ vim.v.progpath, '--embed', '--headless', '-u', 'NONE', '-n' }, { rpc = true })
-  local ok, err = pcall(vim.rpcrequest, child, 'nvim_exec_lua', [=[
-    local repo, env, code, agent = ...
-    AGENT = agent -- global: the test bodies below read it
-    for _, k in ipairs({ 'REX_BLOCK', 'REX_BIN_DIR', 'HERDR_ENV', 'HERDR_PANE_ID', 'HERDR_WORKSPACE_ID', 'HERDR_BIN_PATH' }) do
-      vim.env[k] = env[k]
-    end
-    vim.opt.rtp:prepend(repo .. '/home/dot_config/nvim')
-    Config = {}
-    vim.g.mapleader = ' '
-    dofile(repo .. '/home/dot_config/nvim/plugin/22_splits.lua')
-    dofile(repo .. '/home/dot_config/nvim/plugin/44_agent.lua')
-    host = require('config.host')
-
-    -- Recorder: every CLI call lands in `calls` (binary in `bin`, the rest in
-    -- `argv`). `reply(argv)` answers waited calls (default: empty success).
-    calls, replies = {}, {}
-    host.runner = function(cmd, opts)
-      table.insert(calls, { bin = cmd[1], argv = vim.list_slice(cmd, 2), wait = opts and opts.wait or false })
-      if opts and opts.wait then
-        local key = cmd[2] == 'do' and cmd[3] or (cmd[2] .. ' ' .. cmd[3])
-        return replies[key] or { code = 0, stdout = '', stderr = '' }
-      end
-    end
-    replies.list_agents = {
-      code = 0, stderr = '',
-      stdout = vim.json.encode({ agents = { { block_id = AGENT, program = 'claude', here = true } } }),
-    }
-    argv_of = function(i) return table.concat(calls[i].argv, ' ') end
-    messages = function() return vim.api.nvim_exec2('messages', { output = true }).output end
-    assert(loadstring(code))()
-  ]=], { repo, env, code, AGENT })
+  local ok, err = pcall(vim.rpcrequest, child, 'nvim_exec_lua', prelude, { repo, env, code, AGENT })
   pcall(vim.fn.jobstop, child)
   assert(ok, name .. ': ' .. tostring(err))
   print(name .. ': OK')
@@ -46,15 +48,21 @@ end
 
 local IN_REX = { REX_BLOCK = BLOCK }
 local NESTED = { REX_BLOCK = BLOCK, HERDR_ENV = '1', HERDR_PANE_ID = 'p-nvim' }
-local IN_HERDR = { HERDR_ENV = '1', HERDR_PANE_ID = 'p-nvim', HERDR_WORKSPACE_ID = 'ws1', HERDR_BIN_PATH = '/opt/herdr' }
+local IN_HERDR =
+  { HERDR_ENV = '1', HERDR_PANE_ID = 'p-nvim', HERDR_WORKSPACE_ID = 'ws1', HERDR_BIN_PATH = '/opt/herdr' }
 local OUTSIDE = {}
 
-local herdr_agents = vim.json.encode({ result = { agents = {
-  { pane_id = 'p-claude', name = 'claude-1', agent = 'claude', workspace_id = 'ws1', agent_status = 'idle' },
-  { pane_id = 'p-chat', agent = 'opencode', workspace_id = 'ws1' },
-  { pane_id = 'p-other', name = 'elsewhere', agent = 'codex', workspace_id = 'ws2' },
-} } })
+local herdr_agents = vim.json.encode({
+  result = {
+    agents = {
+      { pane_id = 'p-claude', name = 'claude-1', agent = 'claude', workspace_id = 'ws1', agent_status = 'idle' },
+      { pane_id = 'p-chat', agent = 'opencode', workspace_id = 'ws1' },
+      { pane_id = 'p-other', name = 'elsewhere', agent = 'codex', workspace_id = 'ws2' },
+    },
+  },
+})
 
+-- stylua: ignore
 local ok, err = xpcall(function()
   run('kind(): Rex in a Rex pane, Herdr wins when nested, nil outside', OUTSIDE, [[
     assert(host.kind() == nil, 'host outside Rex and Herdr')

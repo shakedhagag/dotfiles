@@ -10,9 +10,7 @@ local ok, err = xpcall(function()
     vim.api.nvim_buf_set_name(buf, path)
     vim.bo.modified = false
   end
-  local render = function()
-    return vim.api.nvim_eval_statusline(status.active(), { maxwidth = vim.o.columns }).str
-  end
+  local render = function() return vim.api.nvim_eval_statusline(status.active(), { maxwidth = vim.o.columns }).str end
 
   set_name(cwd .. '/src/components/settings/AccountPanel.tsx')
   vim.b.minigit_summary = { root = cwd, head_name = 'feature/statusline' }
@@ -28,12 +26,17 @@ local ok, err = xpcall(function()
     assert(mode.bg == hl('Function').fg, 'Normal mode segment should use the theme blue')
     assert(mode.bg ~= branch.bg, 'Mode and branch should have different fills')
     assert(arrow.fg == mode.bg and arrow.bg == branch.bg, 'Mode arrow does not join the branch segment')
-    assert(end_arrow.fg == branch.bg and end_arrow.bg == hl('MiniStatuslineFilename').bg, 'Branch arrow does not join the path background')
+    assert(
+      end_arrow.fg == branch.bg and end_arrow.bg == hl('MiniStatuslineFilename').bg,
+      'Branch arrow does not join the path background'
+    )
   end
   check_left_colors()
   assert(text:find('src/components/settings/AccountPanel.tsx', 1, true), text)
   assert(text:find('feature/statusline', 1, true), 'Branch is missing')
-  for _, count in ipairs({ '+3', '~2', '-1' }) do assert(text:find(count, 1, true), 'Missing diff ' .. count) end
+  for _, count in ipairs({ '+3', '~2', '-1' }) do
+    assert(text:find(count, 1, true), 'Missing diff ' .. count)
+  end
   assert(status.pretty_path():find('ConfigStatuslineFilename', 1, true), 'Filename is not emphasized')
 
   vim.b.minigit_summary = { root = cwd .. '/src', head_name = 'main' }
@@ -49,7 +52,10 @@ local ok, err = xpcall(function()
     { lnum = 0, col = 0, severity = vim.diagnostic.severity.WARN, message = 'Test warning' },
   })
   assert(vim.wait(500, function() return render():find(' 1', 1, true) ~= nil end), 'Diagnostics are missing')
-  assert(status.active():find('%%#DiagnosticError#') and status.active():find('%%#DiagnosticWarn#'), 'Diagnostics lost severity colors')
+  assert(
+    status.active():find('%%#DiagnosticError#') and status.active():find('%%#DiagnosticWarn#'),
+    'Diagnostics lost severity colors'
+  )
   vim.diagnostic.reset(ns)
   local reg_recording = vim.fn.reg_recording
   vim.fn.reg_recording = function() return 'q' end
@@ -59,7 +65,10 @@ local ok, err = xpcall(function()
 
   vim.bo.modified, vim.bo.readonly = true, true
   local path = status.pretty_path()
-  assert(path:find('ConfigStatuslineModified', 1, true) and path:find('󰌾', 1, true), 'Missing modified/readonly styling')
+  assert(
+    path:find('ConfigStatuslineModified', 1, true) and path:find('󰌾', 1, true),
+    'Missing modified/readonly styling'
+  )
   vim.bo.modified, vim.bo.readonly = false, false
 
   set_name(cwd .. '/src/100%complete.ts')

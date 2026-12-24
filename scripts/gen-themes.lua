@@ -1,34 +1,20 @@
 -- Run: env -u REX_SERVER -u REX_SESSION -u REX_BLOCK -u HERDR_ENV nvim --headless -n -i NONE -c "lua dofile('scripts/gen-themes.lua')"
 --
--- Writes the Solarized Osaka theme for every tool outside Neovim, from the
--- solarized-osaka.nvim palette as the Neovim config sets it up, with its own
--- extras exporters, so the terminal, git diffs and pickers match the editor:
+-- Writes the Solarized Osaka theme for every tool outside Neovim, from the palette
+-- as the Neovim config sets it up. The `write` calls below list the targets.
 --
---   ghostty/themes/solarized-osaka-vivid  Ghostty; Rex imports the same file
---   kitty/themes/solarized-osaka-vivid.conf  kitty, the Ghostty colors in kitty syntax
---   delta/solarized-osaka.gitconfig       delta diff colors (included from ~/.gitconfig)
---   bat/themes/solarized-osaka.tmTheme    syntax colors for bat and delta
---   fzf/fzfrc                             fzf colors ($FZF_DEFAULT_OPTS_FILE in ~/.zshrc)
---   yazi/theme.toml                       yazi
---   opencode/themes/solarized-osaka-vivid.json  OpenCode V2
---   tableplus/themes/solarized-osaka-vivid.json  TablePlus; import in Settings > Fonts & Themes
---   lazygit/config.yml gui.theme          by hand: copy from the lazygit extra
+-- After rerunning: `chezmoi apply` (rebuilds bat's cache), re-import the Ghostty
+-- file in Rex and the TablePlus file in its Settings, and copy the printed
+-- gui.theme into lazygit/config.yml.
 --
--- Background and text color are what Neovim draws: Normal and floats are
--- transparent, so the terminal background shows behind everything; it is
--- Osaka's base04, what Neovim paints with transparency toggled off.
--- The file names keep `-vivid` from the style they first carried: OpenCode,
--- Rex and TablePlus hold the name in state outside this repo.
--- Rerun after changing the colorscheme's palette or upgrading the plugin,
--- then `chezmoi apply` (rebuilds bat's cache) and re-import the Ghostty file
--- in Rex.
+-- The file names keep `-vivid` from an earlier style: OpenCode, Rex and TablePlus
+-- hold the name in state outside this repo.
 
 vim.wait(5000, function() return Config.later_pending == 0 end)
 
 local hex = function(n) return string.format('#%06x', n) end
 local normal = vim.api.nvim_get_hl(0, { name = 'Normal', link = false })
--- Terminal themes need solid colors: the exporters read the float background
--- (fzf's fails without one), which `styles.floats = 'transparent'` empties.
+-- The exporters read the float background, which `floats = 'transparent'` empties.
 require('solarized-osaka.config').options.styles.floats = 'dark'
 local colors = require('solarized-osaka.colors').setup()
 colors.bg = colors.base04 -- the background Neovim paints when not transparent
@@ -46,12 +32,13 @@ local function write(path, comment, body)
   print('wrote ' .. root .. path)
 end
 
+-- Sorted keys, so regenerating an unchanged theme leaves no diff.
+local json = function(theme) return vim.json.encode(theme, { sort_keys = true, indent = '  ' }) .. '\n' end
+
 write('ghostty/themes/solarized-osaka-vivid', '#', extra('ghostty', colors))
 
--- kitty takes the Ghostty theme's values, not solarized-osaka's own kitty
--- exporter: that one has other bright colors and selection, and kitty should
--- look exactly like Ghostty and Rex. Tab and border colors have no Ghostty
--- counterpart, so they come from the palette.
+-- kitty: the Ghostty theme's values, because solarized-osaka's own kitty exporter
+-- has other bright colors. Tab and border colors have no Ghostty counterpart.
 local kitty_keys = {
   background = 'background',
   foreground = 'foreground',
@@ -99,12 +86,10 @@ write('yazi/theme.toml', '#', yazi)
 -- OpenCode V2 uses semantic tokens plus nine-step hue scales. Keep Osaka's
 -- own scales rather than interpolating new colors from the ANSI palette.
 local hue = {}
-for name, source in pairs({ gray = false, red = 'red', orange = 'orange', yellow = 'yellow',
+for name, source in pairs({ red = 'red', orange = 'orange', yellow = 'yellow',
   green = 'green', cyan = 'cyan', blue = 'blue', purple = 'violet' }) do
-  if source then
-    hue[name] = {}
-    for step = 1, 9 do hue[name][tostring(step * 100)] = colors[source .. step * 100] end
-  end
+  hue[name] = {}
+  for step = 1, 9 do hue[name][tostring(step * 100)] = colors[source .. step * 100] end
 end
 hue.gray = {
   ['100'] = colors.base3, ['200'] = colors.fg, ['300'] = colors.base00,
@@ -165,8 +150,7 @@ local opencode = {
   },
   dark = { hue = hue },
 }
--- JSON has no comments; $schema must remain the only metadata field.
-write('opencode/themes/solarized-osaka-vivid.json', nil, vim.json.encode(opencode) .. '\n')
+write('opencode/themes/solarized-osaka-vivid.json', nil, json(opencode))
 
 -- TablePlus imports JSON files. Use dark hue shades for status backgrounds
 -- so the normal foreground stays readable; SQL tokens match Neovim.
@@ -258,27 +242,7 @@ local tableplus = {
   },
   icons = vim.empty_dict(),
 }
--- Pretty-print in stable key order so exported themes are easy to edit/import.
-local tableplus_json = { '{' }
-for _, key in ipairs({ 'name', 'base', 'version', 'author', 'colors', 'icons' }) do
-  if key == 'colors' then
-    table.insert(tableplus_json, '  "colors": {')
-    local keys = vim.tbl_keys(tableplus.colors)
-    table.sort(keys)
-    for i, name in ipairs(keys) do
-      table.insert(tableplus_json, ('    %s: %s%s'):format(
-        vim.json.encode(name), vim.json.encode(tableplus.colors[name]), i < #keys and ',' or ''
-      ))
-    end
-    table.insert(tableplus_json, '  },')
-  else
-    table.insert(tableplus_json, ('  "%s": %s%s'):format(
-      key, vim.json.encode(tableplus[key]), key ~= 'icons' and ',' or ''
-    ))
-  end
-end
-table.insert(tableplus_json, '}')
-write('tableplus/themes/solarized-osaka-vivid.json', nil, table.concat(tableplus_json, '\n') .. '\n')
+write('tableplus/themes/solarized-osaka-vivid.json', nil, json(tableplus))
 
 -- Colors only: the exporter also sets layout and border options, which are
 -- not a theme's business.

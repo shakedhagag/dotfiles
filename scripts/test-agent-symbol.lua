@@ -1,10 +1,6 @@
 -- Run: nvim --headless -u NONE -l scripts/test-agent-symbol.lua
--- `<Leader>as`/`aS` attach/send the LSP symbol around the cursor
--- ('lua/config/symbol.lua'); `<Leader>aq`/`aQ` and `<Leader>ad`/`aD` the
--- quickfix list and buffer diagnostics through sidekick's renderers. An
--- in-process fake language server answers `textDocument/documentSymbol` with
--- whatever `symbols` holds, and a stub adapter records what the dispatcher
--- hands over.
+-- What `<Leader>as`, `aq` and `ad` hand to the agent. An in-process language
+-- server answers with `symbols`, and a stub adapter records the text in `got`.
 local repo = vim.fn.getcwd()
 vim.opt.rtp:prepend(repo .. '/home/dot_config/nvim')
 vim.opt.rtp:append(vim.fn.stdpath('data') .. '/site/pack/core/opt/sidekick.nvim')
@@ -41,9 +37,10 @@ vim.cmd('cd ' .. vim.fn.fnameescape(repo))
 vim.api.nvim_buf_set_name(0, repo .. '/src/foo.ts')
 vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(string.rep('line\n', 20), '\n'))
 vim.lsp.start({ name = 'fake', cmd = fake_server })
-assert(vim.wait(2000, function()
-  return #vim.lsp.get_clients({ bufnr = 0, method = 'textDocument/documentSymbol' }) > 0
-end), 'fake server did not attach')
+assert(
+  vim.wait(2000, function() return #vim.lsp.get_clients({ bufnr = 0, method = 'textDocument/documentSymbol' }) > 0 end),
+  'fake server did not attach'
+)
 
 local range = function(a, b) return { start = { line = a, character = 0 }, ['end'] = { line = b, character = 99 } } end
 local sym = function(name, kind, a, b, children)
@@ -58,6 +55,7 @@ local press = function(keys, line)
   return got
 end
 
+-- stylua: ignore
 local cases = {
   {
     'A local variable reports its method, qualified by the class',
@@ -109,17 +107,25 @@ vim.lsp.protocol.SymbolKind[K.Method] = '󰆧 ' .. plain
 symbols = { sym('Foo', K.Class, 0, 10, { sym('bar', K.Method, 2, 8, { sym('x', K.Variable, 3, 3) }) }) }
 local r = press(' as', 4)
 vim.lsp.protocol.SymbolKind[K.Method] = plain
-assert(r.text == 'Look at method `Foo.bar` in `src/foo.ts` (lines 3-9), around line 4.', 'icon-prefixed kinds: ' .. r.text)
+assert(
+  r.text == 'Look at method `Foo.bar` in `src/foo.ts` (lines 3-9), around line 4.',
+  'icon-prefixed kinds: ' .. r.text
+)
 print('Icon-prefixed kind names still classify: OK')
 
-
--- Quickfix and diagnostics: sidekick's own renderers, through the dispatcher.
+-- Rendered by sidekick.
 local file = repo .. '/src/foo.ts'
-vim.fn.setqflist({ { filename = file, lnum = 3, col = 5, text = 'first' }, { filename = file, lnum = 7, col = 1, text = 'second' } })
+vim.fn.setqflist({
+  { filename = file, lnum = 3, col = 5, text = 'first' },
+  { filename = file, lnum = 7, col = 1, text = 'second' },
+})
 r = press(' aQ', 1)
 assert(r.how == 'send' and r.what == 'quickfix', vim.inspect(r))
 assert(r.text:match('^Look at these quickfix entries:\n'), r.text)
-assert(r.text:find('src/foo.ts :L3', 1, true) and r.text:find('second', 1, true), 'quickfix entries missing:\n' .. r.text)
+assert(
+  r.text:find('src/foo.ts :L3', 1, true) and r.text:find('second', 1, true),
+  'quickfix entries missing:\n' .. r.text
+)
 print('Quickfix list reaches the agent: OK')
 
 vim.fn.setqflist({}, 'r')
@@ -127,7 +133,11 @@ assert(press(' aq', 1) == nil, 'empty quickfix list must not reach the agent')
 print('Empty quickfix list stays local: OK')
 
 local ns = vim.api.nvim_create_namespace('test-agent-symbol')
-vim.diagnostic.set(ns, 0, { { lnum = 4, col = 0, message = 'boom', severity = vim.diagnostic.severity.ERROR, source = 'fake' } })
+vim.diagnostic.set(
+  ns,
+  0,
+  { { lnum = 4, col = 0, message = 'boom', severity = vim.diagnostic.severity.ERROR, source = 'fake' } }
+)
 r = press(' ad', 1)
 assert(r.how == 'attach' and r.what == 'diagnostics', vim.inspect(r))
 assert(r.text:match('^Look at these diagnostics:\n%[ERROR%] boom fake @src/foo.ts :L5'), r.text)

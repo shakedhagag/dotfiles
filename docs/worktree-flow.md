@@ -1,18 +1,18 @@
 # Worktree flow
 
-Two ways to create a worktree, depending on whether you start from Herdr or from a shell or agent:
+Two ways to create a worktree, depending on whether you start from a shell or agent, or from Herdr:
 
 1. **Create from shell or agent** via `wt switch -c <branch>`.
    Lands in `~/worktrees/<repo>/<branch-slug>/<repo>` and runs `pre-start` hooks from `home/dot_config/worktrunk/config.toml` to link `.env.local` files, link `AGENTS.local.md`, run `pnpm i`, and generate `mkcert` certificates via `pnpm setup:certs`.
 2. **Create from Herdr** via `prefix+shift+g` or `herdr worktree create --branch <name>`.
    Lands in the same `~/worktrees/<repo>/<branch-slug>` tree and registers as a Herdr workspace. Run `wt hook pre-start` inside the new checkout to run the bootstrap hooks.
-3. **Open in Herdr** via `prefix+shift+o`, or `<Leader>gw` from nvim (`home/dot_config/nvim/lua/config/host.lua` focuses the existing workspace via `open_workspace_id` instead of opening a duplicate).
+
+To open an existing worktree, use `ctrl+alt+w` in Rex. In Herdr, use `prefix+shift+o`, or `<Leader>gw` from nvim (`home/dot_config/nvim/lua/config/host.lua` focuses the existing workspace via `open_workspace_id` instead of opening a duplicate).
 
 Manual helpers in `home/dot_config/zsh/lazygit-functions.zsh` and `~/.local/bin`:
 
 - `link-worktree-env` symlinks `.env.local` files from `~/frame`.
 - `link-worktree-zed` symlinks `~/frame/.zed/settings.json` into the worktree.
-- `worktree-setup` runs `pnpm i && pnpm setup:frontend` from an interactive shell or from lazygit as `:worktree-setup`.
 
 Caveats:
 

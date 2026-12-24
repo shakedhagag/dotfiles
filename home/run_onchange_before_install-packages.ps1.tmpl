@@ -1,16 +1,11 @@
 {{- if eq .chezmoi.os "windows" -}}
-# Windows twin of run_onchange_before_install-packages.sh.tmpl.
-# Installs the scoop packages and PowerShell modules listed under
-# `packages.windows` in .chezmoidata/packages.yaml, and points tools that
-# default to AppData at ~/.config so they share the macOS config files.
-# chezmoi re-runs this whenever its rendered content (i.e. that list) changes.
-# Installs only what is missing; never upgrades or uninstalls.
+# chezmoi re-runs this whenever its rendered content changes, i.e.
+# whenever `packages.windows` in .chezmoidata/packages.yaml changes.
 $ErrorActionPreference = 'Continue'
 
-# ── Environment: make Windows tools read ~/.config like on macOS ─────────────
 $cfg = Join-Path $HOME '.config'
 $envVars = [ordered]@{
-  XDG_CONFIG_HOME       = $cfg                        # nvim, lazygit
+  XDG_CONFIG_HOME       = $cfg
   BAT_CONFIG_DIR        = Join-Path $cfg 'bat'        # bat ignores XDG on Windows
   ATUIN_CONFIG_DIR      = Join-Path $cfg 'atuin'
   YAZI_CONFIG_HOME      = Join-Path $cfg 'yazi'
@@ -25,7 +20,6 @@ foreach ($k in $envVars.Keys) {
   }
 }
 
-# ── scoop packages ───────────────────────────────────────────────────────────
 if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
   Write-Error 'install-packages: scoop is missing. Install it from https://scoop.sh, then rerun chezmoi apply.'
   exit 1
@@ -40,7 +34,6 @@ $have = @(scoop list 6>$null | ForEach-Object { $_.Name })
 $missing = @($want | Where-Object { ($_ -split '/')[-1] -notin $have })
 if ($missing.Count) { scoop install @missing } else { Write-Host 'install-packages: scoop packages up to date' }
 
-# ── Fonts ────────────────────────────────────────────────────────────────────
 # scoop can copy a font into the per-user font folder without registering it.
 # WezTerm finds it anyway (font_dirs), but Windows Terminal only lists
 # registered fonts. Register any per-user font file that has no entry.
@@ -61,7 +54,6 @@ if (Test-Path $fontDir) {
 # 5.1. Install it from scoop unless some other install (MSI, winget) exists.
 if (-not (Get-Command pwsh -ErrorAction SilentlyContinue)) { scoop install pwsh }
 
-# ── PowerShell modules ───────────────────────────────────────────────────────
 # Installed through pwsh, so they land where PowerShell 7 looks even when this
 # script runs under 5.1 (the first apply on a fresh machine).
 $pwsh = (Get-Command pwsh -ErrorAction SilentlyContinue).Source

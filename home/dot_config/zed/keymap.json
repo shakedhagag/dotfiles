@@ -327,11 +327,6 @@
       "ctrl-y": "menu::Confirm",
       "ctrl-k": "menu::SelectPrevious",
       "ctrl-j": "menu::SelectNext",
-    },
-  },
-  {
-    "context": "FileFinder || (FileFinder > Picker > Editor)",
-    "bindings": {
       "ctrl-v": ["workspace::SendKeystrokes", "cmd-l"],
     },
   },
@@ -339,11 +334,6 @@
     "context": "vim_mode==normal",
     "bindings": {
       "g r i": "editor::GoToImplementationSplit",
-    },
-  },
-  {
-    "context": "vim_mode==normal",
-    "bindings": {
       "space g u": "git::ViewUncommittedChanges",
     },
   },

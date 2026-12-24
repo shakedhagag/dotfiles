@@ -1,46 +1,39 @@
--- ┌─────────────────────────────┐
--- │ Terminal dock (Zed parity)  │
--- └─────────────────────────────┘
---
--- Dedicated bottom terminal split with its own internal terminal tabs,
--- independent of editor buffers and 'bufferline.nvim'. Keymaps live in
--- 'plugin/20_keymaps.lua' plus buffer-local bindings attached here.
+-- The terminal dock: one bottom split with its own tabs, one per terminal job.
 
 local term = require('config.term')
 
 Config.Terminal = {}
 
 local state = {
-  items = {}, -- { { buf = number, name = string, cwd = string }, ... }
+  items = {}, ---@type { buf: integer, name: string, cwd: string }[]
   active = 1,
-  win = nil,
+  win = nil, ---@type integer?
   height = 16,
-  prev_win = nil,
+  prev_win = nil, ---@type integer?
   counter = 0,
 }
-local adopt_terminals
 
-local is_valid_win = function(win)
-  return win ~= nil and vim.api.nvim_win_is_valid(win)
-end
+-- State ======================================================================
 
-local is_valid_buf = function(buf)
-  return buf ~= nil and vim.api.nvim_buf_is_valid(buf)
-end
+local is_valid_win = function(win) return win ~= nil and vim.api.nvim_win_is_valid(win) end
+
+local is_float = function(win) return vim.api.nvim_win_get_config(win).relative ~= '' end
 
 local prune_items = function()
-  local kept = {}
-  for _, item in ipairs(state.items) do
-    if is_valid_buf(item.buf) then table.insert(kept, item) end
+  state.items = vim.tbl_filter(function(item) return vim.api.nvim_buf_is_valid(item.buf) end, state.items)
+  state.active = math.max(1, math.min(state.active, #state.items))
+end
+
+local index_of = function(buf)
+  for i, item in ipairs(state.items) do
+    if item.buf == buf then return i end
   end
-  state.items = kept
-  if #state.items == 0 then
-    state.active = 1
-  elseif state.active > #state.items then
-    state.active = #state.items
-  elseif state.active < 1 then
-    state.active = 1
-  end
+end
+
+local add_item = function(buf, name, cwd)
+  table.insert(state.items, { buf = buf, name = name, cwd = cwd })
+  vim.b[buf].is_dock_terminal = true
+  vim.b[buf].terminal_dock_name = name
 end
 
 local record_prev_win = function()
@@ -48,22 +41,18 @@ local record_prev_win = function()
   if cur ~= state.win and term.is_editor_win(cur) then state.prev_win = cur end
 end
 
-local restore_prev_win = function()
-  if is_valid_win(state.prev_win) and state.prev_win ~= state.win then
-    vim.api.nvim_set_current_win(state.prev_win)
-  end
-end
+-- Dock window ================================================================
 
-local configure_dock_win = function(win)
-  vim.wo[win].winfixheight = true
-  vim.wo[win].winfixwidth = false
-  vim.wo[win].number = false
-  vim.wo[win].relativenumber = false
-  vim.wo[win].signcolumn = 'no'
-  vim.wo[win].foldcolumn = '0'
-  vim.wo[win].statuscolumn = ''
-  vim.wo[win].spell = false
-  vim.wo[win].winbar = '%!v:lua.Config.Terminal.winbar()'
+Config.Terminal.winbar = function()
+  prune_items()
+  local tabs = {}
+  for i, item in ipairs(state.items) do
+    local hl = i == state.active and 'MiniTablineCurrent' or 'MiniTablineHidden'
+    local name = item.name:gsub('%%', '%%%%')
+    tabs[i] = ('%%#%s#%%%d@v:lua.Config.Terminal.select@  %d:%s  %%X'):format(hl, i, i, name)
+  end
+  return table.concat(tabs, '%#MiniTablineSeparator#│')
+    .. '%#MiniTablineFill#%=%#MiniTablineHint# [H/L] tab  [t] new  [r] rename  [x] close  [q] hide %#MiniTablineFill#'
 end
 
 local refresh_winbar = function()
@@ -72,50 +61,24 @@ local refresh_winbar = function()
   vim.cmd('redrawstatus')
 end
 
--- Click handlers for the dock winbar (`%@v:lua.Config.Terminal.click_N@`).
-for i = 1, 9 do
-  Config.Terminal['click_' .. i] = function()
-    Config.Terminal.select(i)
-  end
-end
-
-Config.Terminal.winbar = function()
-  prune_items()
-  local parts = {}
-  for i, item in ipairs(state.items) do
-    local hl = (i == state.active) and '%#MiniTablineCurrent#' or '%#MiniTablineHidden#'
-    local click = (i <= 9) and ('%@v:lua.Config.Terminal.click_' .. i .. '@') or ''
-    local end_click = (i <= 9) and '%X' or ''
-    local safe_name = item.name:gsub('%%', '%%%%')
-    table.insert(parts, string.format('%s%s  %d:%s  %s', hl, click, i, safe_name, end_click))
-  end
-  local right = '%#MiniTablineFill#%=%#MiniTablineHint# [H/L] tab  [t] new  [r] rename  [x] close  [q] hide '
-  return table.concat(parts, '%#MiniTablineSeparator#│') .. right .. '%#MiniTablineFill#'
-end
-
-local ensure_dock_win = function()
-  adopt_terminals()
-  if is_valid_win(state.win) then return state.win end
-
-  record_prev_win()
-  vim.cmd('botright ' .. tostring(state.height) .. 'split')
-  state.win = vim.api.nvim_get_current_win()
-  configure_dock_win(state.win)
-  return state.win
-end
-
-local show_active_buf = function(enter_insert)
-  prune_items()
-  if #state.items == 0 then return end
-  local win = ensure_dock_win()
-  local target = state.items[state.active].buf
-  if vim.api.nvim_win_get_buf(win) ~= target then
-    vim.api.nvim_win_set_buf(win, target)
-  end
-  configure_dock_win(win)
-  vim.api.nvim_set_current_win(win)
+local configure_dock_win = function()
+  local wo = vim.wo[state.win]
+  wo.winfixheight = true
+  wo.winfixwidth = false
+  wo.number = false
+  wo.relativenumber = false
+  wo.signcolumn = 'no'
+  wo.foldcolumn = '0'
+  wo.statuscolumn = ''
+  wo.spell = false
   refresh_winbar()
-  if enter_insert then vim.cmd('startinsert') end
+end
+
+local close_dock_win = function(force)
+  local win = state.win
+  state.win = nil
+  if is_valid_win(state.prev_win) then vim.api.nvim_set_current_win(state.prev_win) end
+  if is_valid_win(win) and #vim.api.nvim_tabpage_list_wins(0) > 1 then vim.api.nvim_win_close(win, force) end
 end
 
 local attach_buf_keymaps = function(buf)
@@ -123,126 +86,82 @@ local attach_buf_keymaps = function(buf)
     vim.keymap.set(modes, lhs, rhs, { buf = buf, silent = true, nowait = true, desc = desc })
   end
 
-  -- Escape from Terminal mode to Normal mode for scrollback and tab keys.
   map('t', '<Esc><Esc>', [[<C-\><C-n>]], 'Normal mode in terminal')
-
-  -- Cycle terminal tabs directly from either mode.
-  map({ 'n', 't' }, '<S-Left>',  function() Config.Terminal.prev() end, 'Previous terminal tab')
-  map({ 'n', 't' }, '<S-Right>', function() Config.Terminal.next() end, 'Next terminal tab')
-
-  -- Normal-mode dock controls (matches H/L editor buffer navigation).
-  map('n', 'H', function() Config.Terminal.prev() end,   'Previous terminal tab')
-  map('n', 'L', function() Config.Terminal.next() end,   'Next terminal tab')
-  map('n', 't', function() Config.Terminal.new() end,    'New terminal tab')
-  map('n', 'r', function() Config.Terminal.rename() end, 'Rename terminal tab')
-  map('n', 'x', function() Config.Terminal.close() end,  'Close terminal tab')
-  map('n', 'q', function() Config.Terminal.hide() end,   'Hide terminal dock')
-
+  map({ 'n', 't' }, '<S-Left>', Config.Terminal.prev, 'Previous terminal tab')
+  map({ 'n', 't' }, '<S-Right>', Config.Terminal.next, 'Next terminal tab')
+  map('n', 'H', Config.Terminal.prev, 'Previous terminal tab')
+  map('n', 'L', Config.Terminal.next, 'Next terminal tab')
+  map('n', 't', Config.Terminal.new, 'New terminal tab')
+  map('n', 'r', Config.Terminal.rename, 'Rename terminal tab')
+  map('n', 'x', Config.Terminal.close, 'Close terminal tab')
+  map('n', 'q', Config.Terminal.hide, 'Hide terminal dock')
   for i = 1, 9 do
     map('n', tostring(i), function() Config.Terminal.select(i) end, 'Terminal tab ' .. i)
   end
 end
 
-local remove_buf_item = function(buf)
-  local removed_idx = nil
-  for i, item in ipairs(state.items) do
-    if item.buf == buf then
-      removed_idx = i
-      table.remove(state.items, i)
-      break
-    end
-  end
-  if removed_idx == nil then return end
+-- Adoption ===================================================================
+-- Terminals from `:terminal` or a restored session are not in `state`. Take
+-- over their running jobs and gather their splits into one dock.
 
-  if #state.items == 0 then
-    state.active = 1
-    if is_valid_win(state.win) then
-      local w = state.win
-      state.win = nil
-      restore_prev_win()
-      if is_valid_win(w) and #vim.api.nvim_tabpage_list_wins(0) > 1 then
-        pcall(vim.api.nvim_win_close, w, true)
-      end
-    end
-  else
-    if state.active > #state.items then state.active = #state.items end
-    if is_valid_win(state.win) then
-      local next_buf = state.items[state.active].buf
-      vim.api.nvim_win_set_buf(state.win, next_buf)
-      configure_dock_win(state.win)
-      refresh_winbar()
-    end
+-- Leaves out terminals that another module claimed or gave a filetype (agent
+-- chats, LazyGit), and those shown in a float or another tabpage.
+local adoptable_info = function(buf, tab)
+  local info = term.info(buf)
+  if not (info and info.running) or term.claimed(buf) then return end
+  local ft = vim.bo[buf].filetype
+  if ft ~= '' and ft ~= 'terminal' then return end
+  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+    if is_float(win) or vim.api.nvim_win_get_tabpage(win) ~= tab then return end
   end
-
-  if is_valid_buf(buf) then
-    pcall(vim.api.nvim_buf_delete, buf, { force = true })
-  end
+  return info
 end
 
--- Session files restart terminal jobs but cannot restore this module's Lua
--- registry. Ordinary :terminal buffers also bypass new(). Adopt their jobs,
--- not their processes, and consolidate their visible splits into one dock.
--- Terminals another module claimed (agent chats, LazyGit) are left alone.
-adopt_terminals = function()
-  prune_items()
-  local tab = vim.api.nvim_get_current_tabpage()
-  -- Preserve the existing cross-tab toggle behavior; don't consolidate this
-  -- tab's windows into a dock that currently belongs to another tabpage.
-  if is_valid_win(state.win) and vim.api.nvim_win_get_tabpage(state.win) ~= tab then return end
-  local tracked = {}
-  for _, item in ipairs(state.items) do tracked[item.buf] = true end
-
-  if is_valid_win(state.win) and not tracked[vim.api.nvim_win_get_buf(state.win)] then
-    -- The user opened an editor buffer in the old dock window.
-    vim.wo[state.win].winfixheight = false
-    vim.wo[state.win].winbar = ''
-    state.win = nil
-  end
-
+---@return integer? buf The current buffer, if it was adopted
+local adopt_buffers = function(tab)
   local adopted_current
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    local ft = vim.bo[buf].filetype
-    local info = term.info(buf)
-    local eligible = info ~= nil and (ft == '' or ft == 'terminal') and not term.claimed(buf)
-    for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-      if vim.api.nvim_win_get_config(win).relative ~= '' or vim.api.nvim_win_get_tabpage(win) ~= tab then eligible = false end
+    local info = not index_of(buf) and adoptable_info(buf, tab)
+    if info then
+      state.counter = state.counter + 1
+      add_item(buf, vim.b[buf].terminal_dock_name or (info.executable .. '-' .. state.counter), info.cwd)
+      if buf == vim.api.nvim_get_current_buf() then adopted_current = buf end
+      vim.bo[buf].buflisted = false
+      vim.bo[buf].bufhidden = 'hide'
+      attach_buf_keymaps(buf)
     end
-    if eligible and not tracked[buf] then
-      if info.running then
-        state.counter = state.counter + 1
-        local label = vim.b[buf].terminal_dock_name or (info.executable .. '-' .. state.counter)
-        table.insert(state.items, { buf = buf, name = label, cwd = info.cwd })
-        tracked[buf] = true
-        if buf == vim.api.nvim_get_current_buf() then adopted_current = buf end
-        vim.b[buf].is_dock_terminal = true
-        vim.b[buf].terminal_dock_name = label
-        vim.bo[buf].buflisted = false
-        vim.bo[buf].bufhidden = 'hide'
-        attach_buf_keymaps(buf)
-      end
+  end
+  return adopted_current
+end
+
+local adopt_terminals = function()
+  prune_items()
+  local tab = vim.api.nvim_get_current_tabpage()
+  if is_valid_win(state.win) then
+    -- The dock is open in another tabpage: leave this one's windows alone.
+    if vim.api.nvim_win_get_tabpage(state.win) ~= tab then return end
+    -- A file was opened in the dock window: it is an editor window now.
+    if not index_of(vim.api.nvim_win_get_buf(state.win)) then
+      vim.wo[state.win].winfixheight = false
+      vim.wo[state.win].winbar = ''
+      state.win = nil
     end
   end
 
-  local windows = {}
-  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
-    if tracked[vim.api.nvim_win_get_buf(win)] and vim.api.nvim_win_get_config(win).relative == '' then
-      table.insert(windows, win)
-    end
-  end
+  local adopted_current = adopt_buffers(tab)
+  local windows = vim.tbl_filter(
+    function(win) return index_of(vim.api.nvim_win_get_buf(win)) ~= nil and not is_float(win) end,
+    vim.api.nvim_tabpage_list_wins(tab)
+  )
   if #windows == 0 then return end
+
   record_prev_win()
   if not is_valid_win(state.win) then
     state.win = windows[#windows]
-    local buf = adopted_current or vim.api.nvim_win_get_buf(state.win)
-    for i, item in ipairs(state.items) do
-      if item.buf == buf then state.active = i break end
-    end
-  elseif adopted_current then
-    for i, item in ipairs(state.items) do
-      if item.buf == adopted_current then state.active = i break end
-    end
+    state.active = index_of(vim.api.nvim_win_get_buf(state.win))
   end
   if adopted_current then
+    state.active = index_of(adopted_current)
     vim.api.nvim_win_set_buf(state.win, adopted_current)
   end
 
@@ -251,13 +170,14 @@ adopt_terminals = function()
     vim.cmd('topleft new')
     state.prev_win = vim.api.nvim_get_current_win()
   end
-  configure_dock_win(state.win)
+  configure_dock_win()
   for _, win in ipairs(windows) do
     if win ~= state.win then vim.api.nvim_win_close(win, false) end
   end
+
   local layout = vim.fn.winlayout()
-  local bottom = layout[1] == 'col' and layout[2][#layout[2]] or nil
-  if not (bottom and bottom[1] == 'leaf' and bottom[2] == state.win) then
+  local bottom = layout[1] == 'col' and layout[2][#layout[2]]
+  if not bottom or bottom[2] ~= state.win then
     vim.api.nvim_win_call(state.win, function()
       vim.cmd('wincmd J')
       vim.api.nvim_win_resize(0, -1, state.height)
@@ -265,73 +185,84 @@ adopt_terminals = function()
   end
 end
 
-Config.Terminal.new = function(name)
+-- Tabs =======================================================================
+
+local ensure_dock_win = function()
+  adopt_terminals()
+  if is_valid_win(state.win) then return end
+  record_prev_win()
+  vim.cmd('botright ' .. state.height .. 'split')
+  state.win = vim.api.nvim_get_current_win()
+end
+
+local show_active_buf = function(enter_insert)
+  prune_items()
+  if #state.items == 0 then return end
+  ensure_dock_win()
+  local target = state.items[state.active].buf
+  if vim.api.nvim_win_get_buf(state.win) ~= target then vim.api.nvim_win_set_buf(state.win, target) end
+  vim.api.nvim_set_current_win(state.win)
+  configure_dock_win()
+  if enter_insert then vim.cmd('startinsert') end
+end
+
+local remove_buf_item = function(buf)
+  local index = index_of(buf)
+  if not index then return end
+  table.remove(state.items, index)
+
+  state.active = math.max(1, math.min(state.active, #state.items))
+  if is_valid_win(state.win) then
+    if #state.items == 0 then
+      pcall(close_dock_win, true)
+    else
+      vim.api.nvim_win_set_buf(state.win, state.items[state.active].buf)
+      configure_dock_win()
+    end
+  end
+
+  if vim.api.nvim_buf_is_valid(buf) then pcall(vim.api.nvim_buf_delete, buf, { force = true }) end
+end
+
+Config.Terminal.new = function()
   prune_items()
   local cwd = vim.fn.getcwd()
-  local win = ensure_dock_win()
+  ensure_dock_win()
   local buf = vim.api.nvim_create_buf(false, true)
-  vim.bo[buf].buflisted = false
-  vim.b[buf].is_dock_terminal = true
 
   state.counter = state.counter + 1
-  local shell_name = vim.fn.fnamemodify(vim.o.shell, ':t')
-  local label = (name and name ~= '') and name or (state.counter == 1 and shell_name or (shell_name .. '-' .. state.counter))
-  vim.b[buf].terminal_dock_name = label
-
-  table.insert(state.items, { buf = buf, name = label, cwd = cwd })
+  local shell = vim.fn.fnamemodify(vim.o.shell, ':t')
+  add_item(buf, state.counter == 1 and shell or (shell .. '-' .. state.counter), cwd)
   state.active = #state.items
 
-  vim.api.nvim_win_set_buf(win, buf)
-  configure_dock_win(win)
+  vim.api.nvim_win_set_buf(state.win, buf)
+  configure_dock_win()
   attach_buf_keymaps(buf)
-
-  vim.fn.jobstart({ vim.o.shell }, {
-    term = true,
-    cwd = cwd,
-    on_exit = function()
-      vim.schedule(function() remove_buf_item(buf) end)
-    end,
-  })
-
-  vim.bo[buf].buflisted = false
-  vim.api.nvim_set_current_win(win)
-  refresh_winbar()
+  -- `term = true` turns the current buffer into the terminal: focus it first.
+  vim.api.nvim_set_current_win(state.win)
+  vim.fn.jobstart({ vim.o.shell }, { term = true, cwd = cwd })
   vim.cmd('startinsert')
 end
 
 Config.Terminal.hide = function()
   if not is_valid_win(state.win) then return end
   state.height = vim.api.nvim_win_get_height(state.win)
-  local w = state.win
-  state.win = nil
-  restore_prev_win()
-  if is_valid_win(w) and #vim.api.nvim_tabpage_list_wins(0) > 1 then
-    vim.api.nvim_win_close(w, false)
-  end
+  close_dock_win(false)
 end
 
 Config.Terminal.open = function()
   adopt_terminals()
-  if #state.items == 0 then
-    Config.Terminal.new()
-    return
-  end
+  if #state.items == 0 then return Config.Terminal.new() end
   show_active_buf(true)
 end
 
 Config.Terminal.toggle = function()
   adopt_terminals()
-  if is_valid_win(state.win) then
-    if vim.api.nvim_get_current_win() == state.win then
-      Config.Terminal.hide()
-    else
-      record_prev_win()
-      vim.api.nvim_set_current_win(state.win)
-      vim.cmd('startinsert')
-    end
-    return
-  end
-  Config.Terminal.open()
+  if not is_valid_win(state.win) then return Config.Terminal.open() end
+  if vim.api.nvim_get_current_win() == state.win then return Config.Terminal.hide() end
+  record_prev_win()
+  vim.api.nvim_set_current_win(state.win)
+  vim.cmd('startinsert')
 end
 
 local switch_to = function(idx)
@@ -342,60 +273,50 @@ local switch_to = function(idx)
   show_active_buf(was_term_mode)
 end
 
-Config.Terminal.next = function()
-  switch_to(state.active + 1)
-end
+Config.Terminal.next = function() switch_to(state.active + 1) end
 
-Config.Terminal.prev = function()
-  switch_to(state.active - 1)
-end
+Config.Terminal.prev = function() switch_to(state.active - 1) end
 
+-- Also the click handler of the winbar tabs.
 Config.Terminal.select = function(idx)
   prune_items()
-  if idx < 1 or idx > #state.items then return end
-  switch_to(idx)
+  if idx >= 1 and idx <= #state.items then switch_to(idx) end
 end
 
 Config.Terminal.rename = function()
   prune_items()
   local cur = state.items[state.active]
-  if cur == nil then return end
+  if not cur then return end
   vim.ui.input({ prompt = 'Terminal name: ', default = cur.name }, function(input)
-    if input and input ~= '' then
-      cur.name = input
-      vim.b[cur.buf].terminal_dock_name = input
-      refresh_winbar()
-    end
+    if not input or input == '' then return end
+    cur.name = input
+    vim.b[cur.buf].terminal_dock_name = input
+    refresh_winbar()
   end)
 end
 
 Config.Terminal.close = function()
   prune_items()
   local cur = state.items[state.active]
-  if cur == nil then return end
-  remove_buf_item(cur.buf)
+  if cur then remove_buf_item(cur.buf) end
 end
 
 Config.Terminal.pick = function()
   adopt_terminals()
-  if #state.items == 0 then
-    Config.Terminal.new()
-    return
-  end
+  if #state.items == 0 then return Config.Terminal.new() end
   local items = {}
   for i, item in ipairs(state.items) do
-    local mark = (i == state.active) and '*' or ' '
-    table.insert(items, {
-      text = string.format('%s %d: %s  (%s)', mark, i, item.name, vim.fn.fnamemodify(item.cwd, ':~')),
+    local mark = i == state.active and '*' or ' '
+    items[i] = {
+      text = ('%s %d: %s  (%s)'):format(mark, i, item.name, vim.fn.fnamemodify(item.cwd, ':~')),
       idx = i,
-    })
+    }
   end
   MiniPick.start({
     source = {
       name = 'Terminal tabs',
       items = items,
       choose = function(chosen)
-        if chosen == nil then return end
         vim.schedule(function()
           state.active = chosen.idx
           show_active_buf(true)
@@ -405,25 +326,20 @@ Config.Terminal.pick = function()
   })
 end
 
--- Remember the dock height whenever splits are resized, and keep `state.prev_win`
--- pointing at the last non-dock window the user visited.
 Config.new_autocmd('WinResized', nil, function()
-  if is_valid_win(state.win) then
-    state.height = vim.api.nvim_win_get_height(state.win)
-  end
+  if is_valid_win(state.win) then state.height = vim.api.nvim_win_get_height(state.win) end
 end, 'Remember terminal dock height')
 
-Config.new_autocmd('WinLeave', nil, function()
-  record_prev_win()
-end, 'Track previous editor window for terminal dock')
+Config.new_autocmd('WinLeave', nil, record_prev_win, 'Track previous editor window for terminal dock')
 
--- Deferred with `Config.later()`, which runs queued callbacks in order: a
--- session restored at startup is adopted only after deferred plugins (like
--- sidekick) claimed their terminals.
-Config.new_autocmd('SessionLoadPost', nil, function()
-  Config.later(adopt_terminals)
-end, 'Adopt restored terminals into the bottom dock')
+-- Deferred, so that at startup sidekick has claimed its terminals first.
+Config.new_autocmd(
+  'SessionLoadPost',
+  nil,
+  function() Config.later(adopt_terminals) end,
+  'Adopt restored terminals into the bottom dock'
+)
 
 Config.new_autocmd({ 'TermClose', 'BufWipeout' }, nil, function(ev)
   vim.schedule(function() remove_buf_item(ev.buf) end)
-end, 'Remove closed adopted terminal tabs')
+end, 'Remove the tab of a closed terminal')

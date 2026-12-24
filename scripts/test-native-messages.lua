@@ -1,5 +1,5 @@
 -- Run: nvim --headless -u NONE -l scripts/test-native-messages.lua
--- Canned CLI failures must reach native history without notification popups.
+-- CLI failures must reach the native message history, not notification popups.
 local plugin = vim.fn.getcwd() .. '/home/dot_config/nvim/plugin/'
 vim.opt.rtp:prepend(vim.fn.getcwd() .. '/home/dot_config/nvim')
 local host = require('config.host')
@@ -13,9 +13,7 @@ Config = {
   new_autocmd = function() end,
 }
 vim.g.mapleader = ' '
-vim.notify = function(message, level)
-  table.insert(notifications, { message = message, level = level })
-end
+vim.notify = function(message, level) table.insert(notifications, { message = message, level = level }) end
 vim.api.nvim_echo = function(chunks, history, opts)
   table.insert(echoes, { history = history, opts = opts })
   return original_echo(chunks, history, opts)
@@ -44,16 +42,12 @@ local ok, err = xpcall(function()
   assert(vim.fn.maparg(' eM', 'n') == '<Cmd>messages<CR>', 'Missing native Messages binding')
   assert(vim.fn.maparg(' en', 'n') == '<Cmd>lua MiniNotify.show_history()<CR>', 'Mini history binding changed')
 
-  host.runner = function()
-    return { code = 1, stderr = 'Herdr failed\nFull details', stdout = '' }
-  end
+  host.runner = function() return { code = 1, stderr = 'Herdr failed\nFull details', stdout = '' } end
   invoke(' gw')
   check_error('Herdr failed\nFull details')
 
   vim.env.HERDR_ENV, vim.env.REX_BLOCK = '0', 'block:test'
-  host.runner = function()
-    return { code = 1, stderr = 'Rex listing failed\nFull details', stdout = '' }
-  end
+  host.runner = function() return { code = 1, stderr = 'Rex listing failed\nFull details', stdout = '' } end
   invoke(' gw')
   check_error('Rex listing failed\nFull details')
 

@@ -2,26 +2,22 @@
 
 os:
   editPreset: "nvim-remote"
-  # lazygit sources this before every shell command: the `:` prompt, custom
-  # commands, and editor open. zsh expands functions there but not aliases, so
-  # this points at a dedicated file instead of ~/.zshrc.
+  # Sourced before every shell command, so not ~/.zshrc: that would re-run zinit
+  # and the rest of init each time.
   shellFunctionsFile: ~/.config/zsh/lazygit-functions.zsh
 gui:
   scrollHeight: 10
   showFileTree: true
   skipRewordInEditorWarning: true
   showCommandLog: false
-  # Rex, Ghostty and Zed's terminal are all on IoskeleyMonoTerm Nerd Font.
   nerdFontsVersion: "3"
   showNumstatInFilesView: true
-  # Match the --date=iso forced in branchLogCmd / allBranchesLogCmds below.
+  # Matches --date=iso in the log commands below.
   timeFormat: "2006-01-02"
   shortTimeFormat: "15:04"
   theme:
-    # Solarized Osaka, matching Neovim: values from the lazygit extra
-    # that scripts/gen-themes.lua prints. Exception: the selected line uses
-    # base02 (#063540) instead of the extra's blue #1a6397, which washes out
-    # branch and file text the same way lazygit's default blue did.
+    # From the lazygit extra that scripts/gen-themes.lua prints, except the
+    # selected line: base02, because the extra's blue washes out the text.
     activeBorderColor:
       - '#c94c16'
       - bold
@@ -50,9 +46,9 @@ gui:
       'Shaked Hagag': cyan
       '*': magenta
     branchColorPatterns:
-      '^(task)/': '#268bd3' # Jira work branches
-      '^(bugfix)/': '#db302d' # conventional, changes behaviour
-      '^(feature)/': '#849900' # conventional, housekeeping
+      '^(task)/': '#268bd3'
+      '^(bugfix)/': '#db302d'
+      '^(feature)/': '#849900'
 git:
   mainBranches:
     - main
@@ -61,24 +57,15 @@ git:
   allBranchesLogCmds:
     - 'git log --all --graph --color=always --abbrev-commit --decorate --date=iso --pretty="tformat:%C(yellow)commit %h%C(reset)%C(auto)%d%C(reset)%nAuthor: %an <%ae>%nDate:   %ad%n%n    %s%n"'
   diffRenderers:
-    # These omit --no-gitconfig on purpose, so they inherit [delta] from
-    # ~/.gitconfig: dark, navigate, line-numbers, hyperlinks,
-    # the Solarized Osaka colors, tabs = 4. Everything below is a lazygit-only
-    # override.
-    #   --paging=never             lazygit is the pager
-    #   --dark                     delta's background auto-detect misfires
-    #                              under lazygit; its docs say to set this
-    #   --hunk-header-style=omit   lazygit already shows file and position
-    #   --hyperlinks-file-link-format  lazygit-edit:// resolves only inside
-    #                              lazygit, so gitconfig must not carry it
+    # Inherits [delta] from ~/.gitconfig; these flags are lazygit-only. `--dark`
+    # because delta's background detection misfires here, `--paging=never`
+    # because lazygit is the pager, and lazygit-edit:// resolves only inside it.
     - name: delta
       command: 'delta --paging=never --dark --hunk-header-style=omit --file-modified-label="" --hyperlinks --hyperlinks-file-link-format="lazygit-edit://{path}:{line}"'
   autoFetch: false
   overrideGpg: true
-# herdr creates worktrees under ~/worktrees as <repo>/<branch-slug>, set by
-# [worktrees].directory in ~/.config/herdr/config.toml. This only supplies the
-# candidate parent directory when you create one from lazygit with `w`, which
-# skips herdr's workspace registration.
+# Only the suggested parent directory for lazygit's own `w`. Prefer `wt switch -c`,
+# which runs the bootstrap hooks (docs/worktree-flow.md).
 worktree:
   defaultPath: ~/worktrees
 update:
@@ -114,45 +101,23 @@ customCommands:
         key: 'Ticket'
         title: 'Ticket number'
         initialValue: 'frm-'
-        condition: '{{ or (eq .Form.Type "feature") (eq .Form.Type "task") (eq .Form.Type "bugfix") }}'
-      - type: 'input'
-        key: 'Desc'
-        title: 'Short description'
-        condition: '{{ not (or (eq .Form.Type "feature") (eq .Form.Type "task") (eq .Form.Type "bugfix")) }}'
-    command: "git checkout -b \"{{.Form.Type}}/$(printf '%s' '{{.Form.Ticket}}{{.Form.Desc}}' | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')\" \"{{.SelectedLocalBranch.Name}}\""
+    command: "git checkout -b \"{{.Form.Type}}/$(printf '%s' '{{.Form.Ticket}}' | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')\" \"{{.SelectedLocalBranch.Name}}\""
     loadingText: 'Creating branch'
-  # Headless Claude uses the latest provider-resolved Haiku with low effort.
-  # Skip session persistence, skills and MCP startup; keep normal auth/context.
-  # No shell fallback: a failed run may already have created some commits.
   - key: '<c-c>'
-    command: >-
-      GIT_EDITOR=true GIT_SEQUENCE_EDITOR=true GIT_PAGER=cat
-      claude -p --model haiku --effort low --no-session-persistence
-      --disable-slash-commands --tools 'Bash,Read'
-      --allowedTools 'Read' 'Bash(git *)' --permission-mode dontAsk
-      --strict-mcp-config --mcp-config '{"mcpServers":{}}'
-      < "${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/prompts/commit.md"
+    command: 'sh "${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/scripts/claude-commit.sh" commit'
     context: 'files'
     description: 'AI commit with Claude Haiku'
     loadingText: 'Generating commit...'
     output: popup
     outputTitle: 'Claude commit'
   - key: '<c-a>'
-    command: >-
-      GIT_EDITOR=true GIT_SEQUENCE_EDITOR=true GIT_PAGER=cat
-      claude -p --model haiku --effort low --no-session-persistence
-      --disable-slash-commands --tools 'Bash,Read'
-      --allowedTools 'Read' 'Bash(git *)' --permission-mode dontAsk
-      --strict-mcp-config --mcp-config '{"mcpServers":{}}'
-      < "${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/prompts/atomic-commit.md"
+    command: 'sh "${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/scripts/claude-commit.sh" atomic-commit'
     context: 'files'
     description: 'AI atomic commits with Claude Haiku'
     loadingText: 'Generating atomic commits...'
     output: popup
     outputTitle: 'Claude atomic commits'
-  # This was <c-o>, which is universal.copyToClipboard. Binding it here shadowed
-  # copyToClipboard in the two panels that need it, for copyFileInfoToClipboard
-  # and copyPullRequestURL. <ctrl+g> is unbound in every default context.
+  # Not <c-o>: that shadows the built-in copyToClipboard in these panels.
   - key: '<c-g>'
     command: >-
       python3 "${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/scripts/create-pr.py"

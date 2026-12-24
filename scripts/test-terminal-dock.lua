@@ -1,46 +1,66 @@
 -- Run: nvim --headless -u NONE -l scripts/test-terminal-dock.lua
--- Exercise dock ownership with real terminal jobs, file links, and Ctrl-/.
+-- Dock ownership with real terminal jobs, file links, and Ctrl-/.
 local repo = vim.fn.getcwd()
-local root = assert(vim.uv.fs_realpath(assert(vim.uv.fs_mkdtemp(vim.fs.joinpath(vim.env.TMPDIR or '/tmp', 'terminal-dock-XXXXXX')))))
+local template = vim.fs.joinpath(vim.env.TMPDIR or '/tmp', 'terminal-dock-XXXXXX')
+local root = assert(vim.uv.fs_realpath(assert(vim.uv.fs_mkdtemp(template))))
 vim.fn.writefile({ 'first line', 'second line' }, root .. '/example.ts')
+
+-- Runs in a child Neovim before each case.
+local prelude = [[
+  local repo, root, code = ...
+  Config = {}
+  vim.opt.rtp:prepend(repo .. '/home/dot_config/nvim')
+  -- Deferred work runs on demand: `run_later()` drains it, like startup does.
+  later_queue = {}
+  Config.later = function(f) table.insert(later_queue, f) end
+  run_later = function()
+    while #later_queue > 0 do table.remove(later_queue, 1)() end
+  end
+  Config.new_autocmd = function(event, pattern, callback, desc)
+    vim.api.nvim_create_autocmd(event, { pattern = pattern, callback = callback, desc = desc })
+  end
+  vim.o.hidden = true
+  vim.o.shell = '/bin/cat'
+  vim.g.mapleader = ' '
+  vim.cmd.cd(root)
+  dofile(repo .. '/home/dot_config/nvim/plugin/20_keymaps.lua')
+  dofile(repo .. '/home/dot_config/nvim/plugin/23_terminal.lua')
+  dofile(repo .. '/home/dot_config/nvim/plugin/23_terminal_links.lua')
+  editor = vim.api.nvim_get_current_win()
+  -- Opens a terminal that the dock did not create; returns its buffer and job.
+  open_terminal = function(split, cmd)
+    vim.cmd(split)
+    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(false, true))
+    local job = vim.fn.jobstart(cmd or { '/bin/cat' }, { term = true })
+    return vim.api.nvim_get_current_buf(), job
+  end
+  -- Prints a file location in the terminal and opens it from there.
+  follow_link = function(win, buf, job)
+    vim.api.nvim_chan_send(job, 'example.ts:2:1\n')
+    assert(vim.wait(1000, function()
+      return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n'):find('example.ts', 1, true) ~= nil
+    end))
+    Config.TerminalLinks.open(win, 1, 3)
+  end
+  count_terminals = function()
+    local count = 0
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.bo[buf].buftype == 'terminal' then count = count + 1 end
+    end
+    return count
+  end
+  assert(loadstring(code))()
+]]
 
 local run = function(name, code)
   local child = vim.fn.jobstart({ vim.v.progpath, '--embed', '--headless', '-u', 'NONE', '-n' }, { rpc = true })
-  local ok, err = pcall(vim.rpcrequest, child, 'nvim_exec_lua', [[
-    local repo, root, code = ...
-    Config = {}
-    vim.opt.rtp:prepend(repo .. '/home/dot_config/nvim')
-    -- Deferred work runs on demand: `run_later()` drains it, like startup does.
-    later_queue = {}
-    Config.later = function(f) table.insert(later_queue, f) end
-    run_later = function()
-      while #later_queue > 0 do table.remove(later_queue, 1)() end
-    end
-    Config.new_autocmd = function(event, pattern, callback, desc)
-      vim.api.nvim_create_autocmd(event, { pattern = pattern, callback = callback, desc = desc })
-    end
-    vim.o.hidden = true
-    vim.o.shell = '/bin/cat'
-    vim.g.mapleader = ' '
-    vim.cmd.cd(root)
-    dofile(repo .. '/home/dot_config/nvim/plugin/20_keymaps.lua')
-    dofile(repo .. '/home/dot_config/nvim/plugin/23_terminal.lua')
-    dofile(repo .. '/home/dot_config/nvim/plugin/23_terminal_links.lua')
-    editor = vim.api.nvim_get_current_win()
-    count_terminals = function()
-      local count = 0
-      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-        if vim.bo[buf].buftype == 'terminal' then count = count + 1 end
-      end
-      return count
-    end
-    assert(loadstring(code))()
-  ]], { repo, root, code })
+  local ok, err = pcall(vim.rpcrequest, child, 'nvim_exec_lua', prelude, { repo, root, code })
   pcall(vim.fn.jobstop, child)
   assert(ok, name .. ': ' .. tostring(err))
   print(name .. ': OK')
 end
 
+-- stylua: ignore
 local ok, err = xpcall(function()
   run('Space t v reuses the dock; Space t n creates a new terminal tab', [[
     local toggle = assert(vim.fn.maparg(' tv', 'n', false, true).callback)
@@ -61,15 +81,21 @@ local ok, err = xpcall(function()
     assert(#vim.api.nvim_tabpage_list_wins(0) == 2, 'New terminal tab opened another pane')
   ]])
 
+  run('Space t n from the editor keeps the file in its window', [[
+    vim.cmd.edit('example.ts')
+    local file = vim.api.nvim_get_current_buf()
+    Config.Terminal.new()
+    vim.api.nvim_set_current_win(editor)
+    Config.Terminal.new()
+    assert(vim.bo[file].buftype == '' and vim.api.nvim_win_get_buf(editor) == file, 'New terminal replaced the open file')
+    assert(vim.bo.buftype == 'terminal', 'Focus is not on the new terminal')
+  ]])
+
   run('Dock toggle reuses the same running terminal after opening a file', [[
     Config.Terminal.new()
     local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
     local job = vim.b[buf].terminal_job_id
-    vim.api.nvim_chan_send(job, 'example.ts:2:1\n')
-    assert(vim.wait(1000, function()
-      return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n'):find('example.ts', 1, true) ~= nil
-    end))
-    Config.TerminalLinks.open(win, 1, 3)
+    follow_link(win, buf, job)
     assert(vim.api.nvim_get_current_win() == editor)
     Config.Terminal.toggle() -- Focus the dock from the opened file.
     Config.Terminal.toggle() -- Hide it.
@@ -81,10 +107,7 @@ local ok, err = xpcall(function()
   ]])
 
   run('Existing terminal belongs to the bottom dock instead of a second pane', [[
-    vim.cmd('botright 10split')
-    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(false, true))
-    local job = vim.fn.jobstart({ '/bin/cat' }, { term = true })
-    local buf = vim.api.nvim_get_current_buf()
+    local buf, job = open_terminal('botright 10split')
     vim.api.nvim_set_current_win(editor)
     Config.Terminal.toggle()
     assert(count_terminals() == 1, 'Ctrl-/ created another terminal instead of adopting the existing one')
@@ -100,11 +123,9 @@ local ok, err = xpcall(function()
   run('Several existing terminals become tabs in one bottom pane', [[
     local buffers, jobs = {}, {}
     for i = 1, 2 do
-      vim.cmd('vsplit')
-      vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(false, true))
-      jobs[i] = vim.fn.jobstart({ '/bin/cat' }, { term = true })
-      buffers[i] = vim.api.nvim_get_current_buf()
-      vim.bo[vim.api.nvim_get_current_buf()].bufhidden = 'wipe'
+      local buf, job = open_terminal('vsplit')
+      vim.bo[buf].bufhidden = 'wipe'
+      buffers[i], jobs[i] = buf, job
     end
     vim.api.nvim_set_current_win(editor)
     Config.Terminal.toggle()
@@ -136,10 +157,7 @@ local ok, err = xpcall(function()
 
   run('Adopting another split preserves its active terminal tab', [[
     Config.Terminal.new()
-    vim.cmd('vsplit')
-    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(false, true))
-    local job = vim.fn.jobstart({ '/bin/cat' }, { term = true })
-    local active = vim.api.nvim_get_current_buf()
+    local active, job = open_terminal('vsplit')
     Config.Terminal.toggle()
     Config.Terminal.open()
     assert(vim.api.nvim_get_current_buf() == active, 'Toggle switched to another terminal instead of keeping the active job')
@@ -153,11 +171,7 @@ local ok, err = xpcall(function()
     local dock, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
     local job = vim.b[buf].terminal_job_id
     vim.api.nvim_win_close(editor, true)
-    vim.api.nvim_chan_send(job, 'example.ts:2:1\n')
-    assert(vim.wait(1000, function()
-      return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n'):find('example.ts', 1, true) ~= nil
-    end))
-    Config.TerminalLinks.open(dock, 1, 3)
+    follow_link(dock, buf, job)
     local layout = vim.fn.winlayout()
     assert(layout[1] == 'col' and layout[2][2][2] == dock, 'File link moved the dock into a side pane')
     assert(vim.api.nvim_buf_get_name(0):match('/example.ts$'))
@@ -169,10 +183,7 @@ local ok, err = xpcall(function()
   ]])
 
   run('Plugin terminals stay outside the shell dock', [[
-    local agent = vim.api.nvim_create_buf(false, true)
-    vim.cmd('vsplit')
-    vim.api.nvim_win_set_buf(0, agent)
-    vim.fn.jobstart({ '/bin/cat' }, { term = true })
+    local agent = open_terminal('vsplit')
     vim.bo[agent].filetype = 'sidekick_terminal'
     local agent_win = vim.api.nvim_get_current_win()
     vim.api.nvim_set_current_win(editor)
@@ -185,10 +196,7 @@ local ok, err = xpcall(function()
 
   run('A terminal running a claimed command (agent chat, LazyGit) stays out of the dock', [[
     local term = require('config.term')
-    vim.cmd('vsplit')
-    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(false, true))
-    vim.fn.jobstart({ '/bin/cat' }, { term = true })
-    local chat, chat_win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
+    local chat, chat_win = open_terminal('vsplit'), vim.api.nvim_get_current_win()
     assert(not term.claimed(chat), 'unclaimed terminal reported as claimed')
     term.claim({ 'cat' })
     assert(term.claimed(chat), 'claim by command executable failed')
@@ -202,10 +210,7 @@ local ok, err = xpcall(function()
   run('Terminal info: start directory, then the shell directory (OSC 7)', [[
     local term = require('config.term')
     assert(term.info(vim.api.nvim_get_current_buf()) == nil, 'file buffer reported as a terminal')
-    vim.cmd('split')
-    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(false, true))
-    vim.fn.jobstart({ '/bin/cat', '-u' }, { term = true })
-    local info = term.info(vim.api.nvim_get_current_buf())
+    local info = term.info(open_terminal('split', { '/bin/cat', '-u' }))
     assert(info.cwd == vim.fn.getcwd() and info.executable == 'cat' and info.running, vim.inspect(info))
     vim.b.osc7_dir = '/elsewhere'
     assert(term.info(vim.api.nvim_get_current_buf()).cwd == '/elsewhere', 'OSC 7 directory ignored')
@@ -218,10 +223,7 @@ local ok, err = xpcall(function()
   run('Closing an adopted terminal removes only its dock tab', [[
     local buffers, jobs = {}, {}
     for i = 1, 2 do
-      vim.cmd('split')
-      vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(false, true))
-      jobs[i] = vim.fn.jobstart({ '/bin/cat' }, { term = true })
-      buffers[i] = vim.api.nvim_get_current_buf()
+      buffers[i], jobs[i] = open_terminal('split')
     end
     vim.api.nvim_set_current_win(editor)
     Config.Terminal.toggle()
@@ -238,10 +240,7 @@ local ok, err = xpcall(function()
   ]])
   run('A chat restored before its owner loads is claimed before the dock adopts it', [[
     local term = require('config.term')
-    vim.cmd('split')
-    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(false, true))
-    vim.fn.jobstart({ '/bin/cat' }, { term = true })
-    local chat = vim.api.nvim_get_current_buf()
+    local chat = open_terminal('split')
     vim.api.nvim_set_current_win(editor)
     vim.api.nvim_exec_autocmds('SessionLoadPost', {})
     assert(#later_queue == 1, 'restore adoption was not deferred behind startup work')
@@ -268,6 +267,6 @@ local ok, err = xpcall(function()
   ]])
 end, debug.traceback)
 
-vim.fn.delete(root, 'rf') -- Only this test's fixture directory.
+vim.fn.delete(root, 'rf')
 if not ok then error(err) end
 print('TERMINAL DOCK OK')

@@ -110,22 +110,23 @@
   "vim.cursorStylePerMode.normal": "block",
   "vim.cursorStylePerMode.replace": "block-outline",
   "vim.targets.enable": true,
+  // false: VS Code keeps the key (ctrl+h/j/k/l move between panes, in keybindings.json)
   "vim.handleKeys": {
-    "<C-d>": true, // Vim page down (half-page scroll)
-    "<C-u>": true, // Vim page up (half-page scroll)
-    "<C-f>": false, // VSCode find (don't override with Vim's full page down)
-    "<C-b>": false, // VSCode sidebar toggle (don't override with Vim's page up)
-    "<C-h>": false, // VSCode window navigation (defined in keybindings.json)
-    "<C-j>": false, // VSCode window navigation (defined in keybindings.json)
-    "<C-k>": false, // VSCode window navigation (defined in keybindings.json)
-    "<C-l>": false, // VSCode window navigation (defined in keybindings.json)
-    "<C-w>": false, // VSCode close tab (don't override Vim's window commands)
-    "<C-s>": false, // VSCode save file (standard shortcut)
-    "<C-a>": false, // VSCode select all (standard shortcut)
-    "<C-c>": false, // VSCode copy (standard shortcut)
-    "<C-v>": false, // VSCode paste (standard shortcut)
-    "<C-z>": false, // VSCode undo (standard shortcut)
-    "<C-p>": false, // Windows: ctrl+p is Quick Open (cmd+p on macOS), not Vim's line-up
+    "<C-d>": true,
+    "<C-u>": true,
+    "<C-f>": false,
+    "<C-b>": false,
+    "<C-h>": false,
+    "<C-j>": false,
+    "<C-k>": false,
+    "<C-l>": false,
+    "<C-w>": false,
+    "<C-s>": false,
+    "<C-a>": false,
+    "<C-c>": false,
+    "<C-v>": false,
+    "<C-z>": false,
+    "<C-p>": false,
   },
   "vim.enableNeovim": true,
   "vim.neovimPath": "C:\\Users\\User\\scoop\\shims\\nvim.exe",
@@ -161,37 +162,37 @@
   "coderabbit.agentType": "opencode",
   "workbench.activityBar.location": "top",
   "security.promptForLocalFileProtocolHandling": false,
-  "editor.lineNumbers": "relative", // Relative line numbers (Vim-style)
-  "editor.scrollBeyondLastLine": false, // Don't scroll past end of file
-  "editor.cursorSurroundingLines": 8, // Keep 8 lines above/below cursor (matches LazyVim scrolloff)
-  "editor.smoothScrolling": true, // Smooth scrolling animations
-  "editor.bracketPairColorization.enabled": true, // Colour matching brackets
-  "editor.guides.bracketPairs": true, // Show bracket pair guides
-  "editor.minimap.renderCharacters": false, // Simplified minimap
-  "editor.minimap.scale": 2, // Larger minimap scale
-  "editor.cursorBlinking": "solid", // Solid cursor (Vim-like)
-  "editor.formatOnSave": false, // Format on save (set to true if desired)
+  "editor.lineNumbers": "relative",
+  "editor.scrollBeyondLastLine": false,
+  "editor.cursorSurroundingLines": 8,
+  "editor.smoothScrolling": true,
+  "editor.bracketPairColorization.enabled": true,
+  "editor.guides.bracketPairs": true,
+  "editor.minimap.renderCharacters": false,
+  "editor.minimap.scale": 2,
+  "editor.cursorBlinking": "solid",
+  "editor.formatOnSave": false,
   "search.seedWithNearestWord": true,
-  "vim.leader": "<space>", // Space as leader key (LazyVim standard)
-  "vim.useSystemClipboard": true, // Use system clipboard for yank/paste
-  "vim.useCtrlKeys": true, // Enable Vim Ctrl key bindings
-  "vim.smartRelativeLine": true, // Absolute line numbers in insert mode
+  "vim.leader": "<space>",
+  "vim.useSystemClipboard": true,
+  "vim.useCtrlKeys": true,
+  "vim.smartRelativeLine": true,
   "vim.easymotion": false, // disabled: <leader><leader> (space space) collided with the tab-switcher binding
   "vim.sneak": false, // disabled: plain "s" collided with the s-prefixed pane split/move bindings
-  "vim.surround": true, // Enable vim-surround (ys/ds/cs commands)
-  "vim.foldfix": true, // Better folding support
-  "vim.incsearch": true, // Incremental search (show matches as you type)
-  "vim.hlsearch": true, // Highlight search results
-  "vim.searchHighlightColor": "rgba(180, 142, 173, 0.5)", // Search highlight colour
-  "vim.highlightedyank.enable": true, // Briefly highlight yanked text
-  "vim.highlightedyank.duration": 200, // Highlight duration in milliseconds
-  "vim.statusBarColorControl": true, // Enable status bar colour changes
-  "vim.statusBarColors.normal": "#519aba", // Blue for normal mode
-  "vim.statusBarColors.insert": "#98c379", // Green for insert mode
-  "vim.statusBarColors.visual": "#c678dd", // Purple for visual mode
-  "vim.statusBarColors.visualline": "#c678dd", // Purple for visual line mode
-  "vim.statusBarColors.visualblock": "#c678dd", // Purple for visual block mode
-  "vim.statusBarColors.replace": "#e06c75", // Red for replace mode
+  "vim.surround": true,
+  "vim.foldfix": true,
+  "vim.incsearch": true,
+  "vim.hlsearch": true,
+  "vim.searchHighlightColor": "rgba(180, 142, 173, 0.5)",
+  "vim.highlightedyank.enable": true,
+  "vim.highlightedyank.duration": 200,
+  "vim.statusBarColorControl": true,
+  "vim.statusBarColors.normal": "#519aba",
+  "vim.statusBarColors.insert": "#98c379",
+  "vim.statusBarColors.visual": "#c678dd",
+  "vim.statusBarColors.visualline": "#c678dd",
+  "vim.statusBarColors.visualblock": "#c678dd",
+  "vim.statusBarColors.replace": "#e06c75",
   "workbench.colorCustomizations": {
     "statusBar.background": "#519aba",
     "statusBar.noFolderBackground": "#519aba",
@@ -242,11 +243,11 @@
   },
   "vim.insertModeKeyBindings": [
     {
-      "before": ["j", "k"], // jk to escape (LazyVim default)
+      "before": ["j", "k"],
       "after": ["<Esc>"],
     },
     {
-      "before": ["j", "j"], // jj to escape (alternative)
+      "before": ["j", "j"],
       "after": ["<Esc>"],
     },
   ],
@@ -256,353 +257,314 @@
       "after": ["0"]
     },
     {
-      "before": ["<leader>", "d"], // <leader>d = delete line (dd shortcut)
+      "before": ["<leader>", "d"],
       "after": ["d", "d"]
     },
     {
-      "before": ["<Esc>"], // Escape clears search highlight
+      "before": ["<Esc>"],
       "commands": [":nohl"]
     },
     {
-      "before": ["<leader>", "u", "r"], // <leader>ur = clear search (LazyVim "unredraw")
+      "before": ["<leader>", "u", "r"],
       "commands": [":nohl"]
     },
     {
-      "before": ["K"], // K = show hover documentation (LSP)
+      "before": ["K"],
       "commands": ["editor.action.showHover"]
     },
     {
-      "before": ["<leader>", "/"], // <leader>/ = search in files (Live Grep equivalent)
+      "before": ["<leader>", "/"],
       "commands": ["workbench.action.findInFiles"]
     },
     {
-      "before": ["<leader>", "f", "f"], // <leader>ff = find files (same as <leader><space>)
+      "before": ["<leader>", "f", "f"],
       "commands": ["workbench.action.quickOpen"]
     },
     {
-      "before": ["<leader>", "f", "r"], // <leader>fr = recent files
+      "before": ["<leader>", "f", "r"],
       "commands": ["workbench.action.openRecent"]
     },
     {
-      "before": ["<leader>", "f", "n"], // <leader>fn = new file
+      "before": ["<leader>", "f", "n"],
       "commands": ["workbench.action.files.newUntitledFile"]
     },
     {
-      "before": ["<leader>", "f", "b"], // <leader>fb = buffers (open editors)
+      "before": ["<leader>", "f", "b"],
       "commands": ["workbench.action.showAllEditors"]
     },
     {
-      "before": ["<leader>", "f", "e"], // <leader>fe = file explorer (reveal active file)
+      "before": ["<leader>", "f", "e"],
       "commands": ["workbench.files.action.showActiveFileInExplorer"]
     },
     {
-      "before": ["<leader>", "f", "t"], // <leader>ft = toggle terminal
+      "before": ["<leader>", "f", "t"],
       "commands": ["workbench.action.terminal.toggleTerminal"]
     },
     {
-      "before": ["<leader>", "f", "p"], // <leader>fp = recent projects (Zed parity alias of fr)
+      "before": ["<leader>", "f", "p"],
       "commands": ["workbench.action.openRecent"]
     },
     {
-      "before": ["<leader>", "b", "n"], // <leader>bn = new file (Zed parity alias of fn)
+      "before": ["<leader>", "b", "n"],
       "commands": ["workbench.action.files.newUntitledFile"]
     },
     {
-      "before": ["<leader>", "t", "t"], // <leader>tt = new terminal (Zed parity, distinct from ft toggle)
+      "before": ["<leader>", "t", "t"],
       "commands": ["workbench.action.terminal.new"]
     },
     {
-      "before": ["<leader>", "e", "b"], // <leader>eb = focus outline panel (replaces ambiguous bare <leader>e)
+      "before": ["<leader>", "e", "b"],
       "commands": ["outline.focus"]
     },
     {
-      "before": ["<leader>", "e", "d"], // <leader>ed = toggle sidebar (replaces ambiguous bare <leader>e)
+      "before": ["<leader>", "e", "d"],
       "commands": ["workbench.action.toggleSidebarVisibility"]
     },
     {
-      "before": ["<leader>", "E"], // <leader>E = focus file explorer
+      "before": ["<leader>", "E"],
       "commands": ["workbench.files.action.focusFilesExplorer"]
     },
-    // ┌────────────────────────────────────────────────────────────────────────────────┐
-    // │ SEARCH OPERATIONS - <leader>s* prefix                                          │
-    // └────────────────────────────────────────────────────────────────────────────────┘
-    //
+    // SEARCH OPERATIONS - <leader>s* prefix
     // LazyVim search operations for finding text, symbols, and configuration
-    //
     {
-      "before": ["<leader>", "s", "w"], // <leader>sw = search word under cursor
+      "before": ["<leader>", "s", "w"],
       "commands": ["workbench.action.findInFiles"]
     },
     {
-      "before": ["<leader>", "s", "r"], // <leader>sr = search and replace in files
+      "before": ["<leader>", "s", "r"],
       "commands": ["workbench.action.replaceInFiles"]
     },
     {
-      "before": ["<leader>", "r", "r"], // <leader>rr = replace in files (Zed parity alias)
+      "before": ["<leader>", "r", "r"],
       "commands": ["workbench.action.replaceInFiles"]
     },
-    {			"before": ["<leader>", "s", "s"], // <leader>ss = goto symbol in file
+    {			"before": ["<leader>", "s", "s"],
       "commands": ["workbench.action.gotoSymbol"]
     },
     {
-      "before": ["<leader>", "s", "S"], // <leader>sS = goto symbol in workspace
+      "before": ["<leader>", "s", "S"],
       "commands": ["workbench.action.showAllSymbols"]
     },
     {
-      "before": ["<leader>", "s", "k"], // <leader>sk = keymaps (open keyboard shortcuts)
+      "before": ["<leader>", "s", "k"],
       "commands": ["workbench.action.openGlobalKeybindings"]
     },
     {
-      "before": ["<leader>", "s", "c"], // <leader>sc = command palette
+      "before": ["<leader>", "s", "c"],
       "commands": ["workbench.action.showCommands"]
     },
     {
-      "before": ["<leader>", "s", "h"], // <leader>sh = help (all commands)
+      "before": ["<leader>", "s", "h"],
       "commands": ["workbench.action.showAllCommands"]
     },
-    // ┌────────────────────────────────────────────────────────────────────────────────┐
-    // │ CODE ACTIONS - <leader>c* prefix (LSP operations)                              │
-    // └────────────────────────────────────────────────────────────────────────────────┘
-    //
+    // CODE ACTIONS - <leader>c* prefix (LSP operations)
     // LazyVim code actions for LSP features like formatting, refactoring, diagnostics
-    //
     {
-      "before": ["<leader>", "c", "a"], // <leader>ca = code action (quick fix)
+      "before": ["<leader>", "c", "a"],
       "commands": ["editor.action.quickFix"]
     },
     {
-      "before": ["<leader>", "c", "A"], // <leader>cA = source action
+      "before": ["<leader>", "c", "A"],
       "commands": ["editor.action.sourceAction"]
     },
     {
-      "before": ["<leader>", "c", "f"], // <leader>cf = format document
+      "before": ["<leader>", "c", "f"],
       "commands": ["editor.action.formatDocument"]
     },
     {
-      "before": ["<leader>", "c", "F"], // <leader>cF = format selection
+      "before": ["<leader>", "c", "F"],
       "commands": ["editor.action.formatSelection"]
     },
     {
-      "before": ["<leader>", "c", "r"], // <leader>cr = rename symbol
+      "before": ["<leader>", "c", "r"],
       "commands": ["editor.action.rename"]
     },
     {
-      "before": ["<leader>", "c", "d"], // <leader>cd = line diagnostics (hover)
+      "before": ["<leader>", "c", "d"],
       "commands": ["editor.action.showHover"]
     },
     {
-      "before": ["<leader>", "c", "l"], // <leader>cl = open problems panel
+      "before": ["<leader>", "c", "l"],
       "commands": ["workbench.action.problems.focus"]
     },
     {
-      "before": ["<leader>", "c", "o"], // <leader>co = organise imports
+      "before": ["<leader>", "c", "o"],
       "commands": ["editor.action.organizeImports"]
     },
-    // ┌────────────────────────────────────────────────────────────────────────────────┐
-    // │ LSP NAVIGATION - g* prefix (goto definitions, references, etc.)                │
-    // └────────────────────────────────────────────────────────────────────────────────┘
-    //
+    // LSP NAVIGATION - g* prefix (goto definitions, references, etc.)
     // Standard Vim LSP navigation bindings (matches LazyVim defaults)
-    //
     {
-      "before": ["g", "d"], // gd = goto definition
+      "before": ["g", "d"],
       "commands": ["editor.action.revealDefinition"]
     },
     {
-      "before": ["g", "D"], // gD = goto declaration
+      "before": ["g", "D"],
       "commands": ["editor.action.revealDeclaration"]
     },
     {
-      "before": ["g", "r", "d"], // g r d = goto definition (Zed parity)
+      "before": ["g", "r", "d"],
       "commands": ["editor.action.revealDefinition"]
     },
     {
-      "before": ["g", "r", "r"], // g r r = goto references (Zed parity; replaces bare "gr" so the 3-key chain isn't shadowed)
+      "before": ["g", "r", "r"],
       "commands": ["editor.action.goToReferences"]
     },
     {
-      "before": ["g", "r", "n"], // g r n = rename symbol
+      "before": ["g", "r", "n"],
       "commands": ["editor.action.rename"]
     },
     {
-      "before": ["g", "r", "a"], // g r a = code action
+      "before": ["g", "r", "a"],
       "commands": ["editor.action.codeAction"]
     },
     {
-      "before": ["g", "r", "i"], // g r i = goto implementation in a split
+      "before": ["g", "r", "i"],
       "commands": ["workbench.action.splitEditor", "editor.action.goToImplementation"]
     },
     {
-      "before": ["g", "r", "v"], // g r v = goto references in a split
+      "before": ["g", "r", "v"],
       "commands": ["workbench.action.splitEditor", "editor.action.goToReferences"]
     },
     {
-      "before": ["g", "I"], // gI = goto implementation
+      "before": ["g", "I"],
       "commands": ["editor.action.goToImplementation"]
     },
     {
-      "before": ["g", "y"], // gy = goto type definition
+      "before": ["g", "y"],
       "commands": ["editor.action.goToTypeDefinition"]
     },
     {
-      "before": ["g", "K"], // gK = signature help (parameter hints)
+      "before": ["g", "K"],
       "commands": ["editor.action.triggerParameterHints"]
     },
-    // ┌────────────────────────────────────────────────────────────────────────────────┐
-    // │ BUFFER MANAGEMENT - <leader>b* prefix                                          │
-    // └────────────────────────────────────────────────────────────────────────────────┘
-    //
+    // BUFFER MANAGEMENT - <leader>b* prefix
     // LazyVim buffer operations for managing open files/tabs
-    //
     {
-      "before": ["<leader>", "b", "D"], // <leader>bD = delete other buffers
+      "before": ["<leader>", "b", "D"],
       "commands": ["workbench.action.closeOtherEditors"]
     },
     {
-      "before": ["<leader>", "b", "d"], // <leader>bd = close current buffer (Zed parity)
+      "before": ["<leader>", "b", "d"],
       "commands": ["workbench.action.closeActiveEditor"]
     },
     {
-      "before": ["<leader>", "b", "o"], // <leader>bo = close other buffers (Zed parity alias)
+      "before": ["<leader>", "b", "o"],
       "commands": ["workbench.action.closeOtherEditors"]
     },
     {
-      "before": ["<leader>", "b", "p"], // <leader>bp = pin buffer (pin tab)
+      "before": ["<leader>", "b", "p"],
       "commands": ["workbench.action.pinEditor"]
     },
     {
-      "before": ["<leader>", "b", "P"], // <leader>bP = unpin buffer
+      "before": ["<leader>", "b", "P"],
       "commands": ["workbench.action.unpinEditor"]
     },
     {
-      "before": ["<leader>", "`"], // <leader>` = last buffer (alternate file)
+      "before": ["<leader>", "`"],
       "commands": [
         "workbench.action.quickOpenPreviousRecentlyUsedEditorInGroup"
       ]
     },
-    // ┌────────────────────────────────────────────────────────────────────────────────┐
-    // │ GIT OPERATIONS - <leader>g* prefix (requires GitLens extension)                │
-    // └────────────────────────────────────────────────────────────────────────────────┘
-    //
-    // LazyVim git operations. Most features require GitLens extension for full functionality.
-    // Without GitLens, basic git commands (gg, gs, gd) still work with native VSCode git.
-    //
+    // GIT OPERATIONS - <leader>g* prefix (requires GitLens extension)
     {
-      "before": ["<leader>", "g", "s"], // <leader>gs = git status (same as gg)
+      "before": ["<leader>", "g", "s"],
       "commands": ["workbench.view.scm"]
     },
     {
-      "before": ["<leader>", "g", "g"], // <leader>gg = open LazyGit (Zed parity task)
+      "before": ["<leader>", "g", "g"],
       "commands": [{"command": "workbench.action.tasks.runTask", "args": "LazyGit"}]
     },
     {
-      "before": ["<leader>", "g", "b"], // <leader>gb = git blame toggle (built-in, no GitLens dependency)
+      "before": ["<leader>", "g", "b"],
       "commands": ["git.blame.toggleEditorDecoration"]
     },
     {
-      "before": ["<leader>", "g", "B"], // <leader>gB = git browse (open on remote - GitLens)
+      "before": ["<leader>", "g", "B"],
       "commands": ["gitlens.openFileOnRemote"]
     },
     {
-      "before": ["<leader>", "g", "d"], // <leader>gd = git diff (show changes)
+      "before": ["<leader>", "g", "d"],
       "commands": ["git.openChange"]
     },
     {
-      "before": ["<leader>", "g", "l"], // <leader>gl = source control history/graph (built-in, no GitLens dependency)
+      "before": ["<leader>", "g", "l"],
       "commands": ["workbench.scm.history.focus"]
     },
     {
-      "before": ["<leader>", "g", "L"], // <leader>gL = git log (branch history - GitLens)
+      "before": ["<leader>", "g", "L"],
       "commands": ["gitlens.showQuickRepoHistory"]
     },
     {
-      "before": ["<leader>", "g", "c"], // <leader>gc = git commits (show commit details - GitLens)
+      "before": ["<leader>", "g", "c"],
       "commands": ["gitlens.showQuickCommitDetails"]
     },
     {
-      "before": ["<leader>", "g", "r"], // <leader>gr = git restore/clean (Zed parity)
+      "before": ["<leader>", "g", "r"],
       "commands": ["git.clean"]
     },
     {
-      "before": ["<leader>", "g", "w"], // <leader>gw = git worktree (Zed parity)
+      "before": ["<leader>", "g", "w"],
       "commands": ["git.createWorktree"]
     },
     {
-      "before": ["<leader>", "g", "u"], // <leader>gu = view uncommitted changes (Zed parity)
+      "before": ["<leader>", "g", "u"],
       "commands": ["git.viewChanges"]
     },
     {
-      "before": ["<leader>", "m", "f"], // <leader>mf = view modified files (Zed parity)
+      "before": ["<leader>", "m", "f"],
       "commands": ["workbench.view.scm"]
     },
-    // ┌────────────────────────────────────────────────────────────────────────────────┐
-    // │ WINDOW MANAGEMENT - <leader>w* and <leader>-/| prefix                          │
-    // └────────────────────────────────────────────────────────────────────────────────┘
-    //
+    // WINDOW MANAGEMENT - <leader>w* and <leader>-/| prefix
     // LazyVim window/split operations
-    //
     {
-      "before": ["<leader>", "w", "d"], // <leader>wd = close window (close split/editor)
+      "before": ["<leader>", "w", "d"],
       "commands": ["workbench.action.closeActiveEditor"]
     },
     {
-      "before": ["<leader>", "w", "w"], // <leader>ww = switch window (focus other group)
+      "before": ["<leader>", "w", "w"],
       "commands": ["workbench.action.focusNextGroup"]
     },
     {
-      "before": ["<leader>", "w", "m"], // <leader>wm = maximise window (toggle editor width)
+      "before": ["<leader>", "w", "m"],
       "commands": ["workbench.action.toggleEditorWidths"]
     },
     {
-      "before": ["<leader>", "m"], // <leader>m = toggle maximized editor group (Zed parity)
+      "before": ["<leader>", "m"],
       "commands": ["workbench.action.toggleMaximizeEditorGroup"]
     },
     {
-      "before": ["<leader>", "="], // <leader>= = even editor widths (Zed parity)
+      "before": ["<leader>", "="],
       "commands": ["workbench.action.evenEditorWidths"]
     },
     {
-      "before": ["<leader>", "-"], // <leader>- = split window below
+      "before": ["<leader>", "-"],
       "commands": ["workbench.action.splitEditorDown"]
     },
     {
-      "before": ["<leader>", "|"], // <leader>| = split window right
+      "before": ["<leader>", "|"],
       "commands": ["workbench.action.splitEditorRight"]
     },
-    // ┌────────────────────────────────────────────────────────────────────────────────┐
-    // │ DIAGNOSTICS/QUICKFIX - <leader>x* prefix and [ ] navigation                    │
-    // └────────────────────────────────────────────────────────────────────────────────┘
-    //
-    // LazyVim diagnostics and error navigation. Bracket prefix mappings ([d, ]d) are
-    // defined in keybindings.json because they use special key codes (oem_4, oem_6).
-    //
+    // DIAGNOSTICS/QUICKFIX - <leader>x* prefix and [ ] navigation
     {
-      "before": ["<leader>", "x", "x"], // <leader>xx = diagnostics list (problems panel)
+      "before": ["<leader>", "x", "x"],
       "commands": ["workbench.action.problems.focus"]
     },
     {
-      "before": ["<leader>", "x", "X"], // <leader>xX = workspace diagnostics
+      "before": ["<leader>", "x", "X"],
       "commands": ["workbench.actions.view.problems"]
     },
     {
-      "before": ["<leader>", "x", "l"], // <leader>xl = location list (same as xx)
+      "before": ["<leader>", "x", "l"],
       "commands": ["workbench.action.problems.focus"]
     },
     // Note: [d, ]d, [e, ]e navigation defined in keybindings.json
-    // ┌────────────────────────────────────────────────────────────────────────────────┐
-    // │ UI TOGGLES - <leader>u* prefix                                                 │
-    // └────────────────────────────────────────────────────────────────────────────────┘
-    //
-    // LazyVim UI toggle operations. Line number toggling requires Settings Cycler extension.
-    // Install: hoovercj.vscode-settings-cycler
-    // Configure settings.cycle in this file (see bottom section).
-    //
+    // UI TOGGLES - <leader>u* prefix
     {
-      "before": ["<leader>", "u", "w"], // <leader>uw = toggle word wrap
+      "before": ["<leader>", "u", "w"],
       "commands": ["editor.action.toggleWordWrap"]
     },
     {
-      "before": ["<leader>", "u", "z"], // <leader>uz = toggle zen mode
+      "before": ["<leader>", "u", "z"],
       "commands": ["workbench.action.toggleZenMode"]
     },
     // Requires Settings Cycler extension - uncomment after installing:
@@ -614,43 +576,39 @@
     //   "before": ["<leader>", "u", "L"],              // <leader>uL = toggle relative numbers
     //   "commands": ["settings.cycle.relativeLineNumbers"]
     // },
-    // ┌────────────────────────────────────────────────────────────────────────────────┐
-    // │ QUIT - <leader>q* prefix                                                       │
-    // └────────────────────────────────────────────────────────────────────────────────┘
+    // QUIT - <leader>q* prefix
     {
-      "before": ["<leader>", "q", "q"], // <leader>qq = quit VSCode
+      "before": ["<leader>", "q", "q"],
       "commands": ["workbench.action.closeWindow"]
     },
     {
-      "before": ["<leader>", "q", "a"], // <leader>qa = quit all windows
+      "before": ["<leader>", "q", "a"],
       "commands": ["workbench.action.quit"]
     }
   ],
   // ──────────────────────────────────────────────────────────────────────────────────────
   // VISUAL MODE KEYBINDINGS - Selection operations
   // ──────────────────────────────────────────────────────────────────────────────────────
-  //
   // Visual mode enhancements for better selection handling and LazyVim parity
-  //
   "vim.visualModeKeyBindings": [
     {
       "before": ["^"],
       "after": ["0"],
     },
     {
-      "before": ["<leader>", "/"], // <leader>/ = search selected text
+      "before": ["<leader>", "/"],
       "commands": ["workbench.action.findInFiles"],
     },
     {
-      "before": ["<leader>", "c", "a"], // <leader>ca = code action on selection
+      "before": ["<leader>", "c", "a"],
       "commands": ["editor.action.quickFix"],
     },
     {
-      "before": ["<leader>", "c", "f"], // <leader>cf = format selection
+      "before": ["<leader>", "c", "f"],
       "commands": ["editor.action.formatSelection"],
     },
     {
-      "before": ["g", "c"], // gc = comment toggle
+      "before": ["g", "c"],
       "commands": ["editor.action.commentLine"],
     },
   ],
@@ -663,7 +621,7 @@
   "terminal.integrated.fontFamily": "GeistMono Nerd Font",
   "terminal.integrated.profiles.windows": {
     "PowerShell": {
-      "source": "PowerShell", // pwsh 7 when installed, else Windows PowerShell
+      "source": "PowerShell",
       "icon": "terminal-powershell",
     },
     "zsh (WSL)": {

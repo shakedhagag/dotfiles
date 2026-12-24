@@ -1,18 +1,17 @@
--- Run with the full config:
--- nvim --headless -n -i NONE -c "lua dofile('scripts/test-insert-accept.lua')"
--- Insert-mode accept keys ('lua/config/completion.lua')
--- and sidekick's ownership of agent terminals, after deferred startup.
+-- Run: nvim --headless -n -i NONE -c "lua dofile('scripts/test-insert-accept.lua')"
+-- Insert-mode accept keys, accepted next edits, and sidekick's claimed terminals.
 local get, pumvisible, complete_info = vim.lsp.inline_completion.get, vim.fn.pumvisible, vim.fn.complete_info
 local ok, err = xpcall(function()
   assert(vim.wait(5000, function() return Config.later_pending == 0 end), 'Deferred config did not finish')
 
   -- Stubbed state: ghost text shown or not, popup menu visible / selected.
   local ghost, pum, selected, accepted = false, false, -1, nil
-  vim.lsp.inline_completion.get = function(opts)
+  local show_ghost = function(opts)
     if not ghost then return false end
     accepted = opts or {}
     return true
   end
+  vim.lsp.inline_completion.get = show_ghost
   vim.fn.pumvisible = function() return pum and 1 or 0 end
   vim.fn.complete_info = function() return { selected = selected } end
   local press = function(lhs)
@@ -27,15 +26,14 @@ local ok, err = xpcall(function()
   selected = -1
   vim.lsp.inline_completion.get = function() error('server gone') end
   assert(press('<Tab>') == '<Tab>', 'a failing inline completion must not break Tab')
-  vim.lsp.inline_completion.get = function(opts)
-    if not ghost then return false end
-    accepted = opts or {}
-    return true
-  end
+  vim.lsp.inline_completion.get = show_ghost
   pum = true
   assert(press('<Tab>') == '<C-n>', 'Tab with a menu must select its first item')
   ghost = true
-  assert(press('<Tab>') == '<C-e>' and accepted.on_accept == nil, 'Tab must accept ghost text and close an unselected menu')
+  assert(
+    press('<Tab>') == '<C-e>' and accepted.on_accept == nil,
+    'Tab must accept ghost text and close an unselected menu'
+  )
   selected = 0
   assert(press('<Tab>') == '<C-n>', 'Tab must keep cycling a menu the user already selected in')
   pum, selected = false, -1
@@ -63,7 +61,7 @@ local ok, err = xpcall(function()
   local H
   for i = 1, 20 do
     local name, value = debug.getupvalue(MiniCompletion.completefunc_lsp, i)
-    if name == 'H' then H = value break end
+    if name == 'H' then H = value end
   end
   assert(H, 'mini.completion internals moved: update lua/config/completion.lua')
   local edit = { range = { start = { line = 0, character = 0 }, ['end'] = { line = 0, character = 0 } }, newText = 'x' }
@@ -86,8 +84,10 @@ local ok, err = xpcall(function()
   local skconfig = require('sidekick.config')
   assert(type(skconfig.cli.context.symbol) == 'function', 'sidekick {symbol} context missing')
   assert(skconfig.cli.prompts.symbol == '{symbol}', 'sidekick symbol prompt missing')
-  assert(require('sidekick.cli.context').get():render({ msg = 'x {symbol}', this = false }) == nil,
-    '{symbol} without a language server must drop the message')
+  assert(
+    require('sidekick.cli.context').get():render({ msg = 'x {symbol}', this = false }) == nil,
+    '{symbol} without a language server must drop the message'
+  )
   print('Sidekick renders {symbol} through config.symbol: OK')
 
   -- An accepted next edit suggestion is reverted when it breaks the syntax,
@@ -124,7 +124,10 @@ local ok, err = xpcall(function()
   local text = function() return table.concat(vim.api.nvim_buf_get_lines(nes_buf, 0, -1, false), '\n') end
 
   local notify, notified = vim.notify, ''
-  vim.notify = function(msg, ...) notified = notified .. msg .. '\n'; return notify(msg, ...) end
+  vim.notify = function(msg, ...)
+    notified = notified .. msg .. '\n'
+    return notify(msg, ...)
+  end
   reset()
   suggest({ 'if true then', '  print(1', 'end' })
   assert(text() == table.concat(original, '\n'), 'broken suggestion kept:\n' .. text())
@@ -134,8 +137,10 @@ local ok, err = xpcall(function()
 
   reset()
   suggest({ 'if true then', 'print(2)', 'end' })
-  assert(vim.wait(5000, function() return vim.api.nvim_buf_get_lines(nes_buf, 1, 2, false)[1]:match('^%s+print%(2%)$') end),
-    'suggestion not formatted:\n' .. text())
+  assert(
+    vim.wait(5000, function() return vim.api.nvim_buf_get_lines(nes_buf, 1, 2, false)[1]:match('^%s+print%(2%)$') end),
+    'suggestion not formatted:\n' .. text()
+  )
   vim.cmd('silent undo')
   assert(text() == table.concat(original, '\n'), 'one undo should revert suggestion and formatting:\n' .. text())
   print('An accepted suggestion is formatted in the same undo step: OK')

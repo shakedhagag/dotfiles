@@ -11,6 +11,8 @@ review-pr 4718          # or the PR URL
 review-pr https://github.com/frame-rnd/frame/pull/4718/changes/<from>..<to>
 ```
 
+Words after the PR narrow the review, for example `review-pr 4718 only frontend`. `review-pr --worktree 4718` only creates the worktree and prints its path, so you can run `/pr-review` there yourself.
+
 The `/changes/<from>..<to>` form reviews only the author's commits in that range, plus the conflict resolutions in its merges, and reports which of your earlier comments they address. Use it after the author pushes fixes for your review.
 
 `scripts/review-pr`, linked into `~/.local/bin`:

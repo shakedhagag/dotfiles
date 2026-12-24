@@ -1,12 +1,10 @@
 -- Run: nvim --headless -u NONE -l scripts/test-open-without-comment.lua
--- Exercise the mappings, option restoration, and existing Other shortcuts.
+-- `<Leader>o`/`<Leader>O` open a line without a comment leader.
 vim.opt.rtp:prepend(vim.fn.getcwd() .. '/home/dot_config/nvim')
 Config = {}
 vim.g.mapleader = ' '
 dofile(vim.fn.getcwd() .. '/home/dot_config/nvim/plugin/20_keymaps.lua')
-local type_keys = function(keys)
-  vim.api.nvim_feedkeys(vim.keycode(keys), 'xt', false)
-end
+local type_keys = function(keys) vim.api.nvim_feedkeys(vim.keycode(keys), 'xt', false) end
 
 for _, comment in ipairs({
   { text = '// comment', comments = 'b://' },
